@@ -33,6 +33,7 @@ Set these in `.env.production` (never commit it; `.env.production.example` is th
 | `JWT_SECRET` | yes | Signs institution sessions; the platform console key is derived from it. 48+ random bytes |
 | `COOKIE_SECRET` | yes | Signs cookies. 48+ random bytes |
 | `TWO_FACTOR_KEY` | yes | Encrypts two-factor secrets. **Never change after go-live** (it switches everyone's 2FA off) |
+| `FILE_ENCRYPTION_KEY` | recommended | Encrypts uploaded files at rest (derived from `TWO_FACTOR_KEY` when unset). **Never change after go-live, and keep it with your backups**: files saved under one key cannot be opened with another. After upgrading, run `npm run files:encrypt -- --apply` once to encrypt files stored earlier |
 | `CLIENT_URL` | yes | Public HTTPS address of the app (CORS, email links) |
 | `MONGODB_URI` | for external DB | Full URI with credentials. Unset = bundled `mongo` container |
 | `PLATFORM_DB_NAME` | no | Default `fc_platform`. Change only before first start |
