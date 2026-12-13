@@ -428,6 +428,9 @@ async function run() {
     assert(hodCand.status === 403, "Only the Principal or Administrator handle erasure", hodCand.status);
     const activeReq = await a("/governance/erasure/students", "POST", principal.token, { studentId: String(fx.active._id), reason: `P89 test request ${stamp}` });
     assert(activeReq.status === 409, "A current student's details cannot be erased", activeReq.status);
+    // A published paper that lists the student as an author
+    const gradName = fx.grad.name;
+    const paper = await inA(() => CanonicalPublication.collection.insertOne({ title: `P89 Paper with a student ${stamp}`, publicationDate: new Date("2036-08-01"), year: 2036, authors: [{ order: 1, name: gradName, kind: "STUDENT", studentId: fx.grad._id, registerNumber: fx.grad.registerNumber, isCorresponding: false, affiliations: [] }] } as any));
     const req = await a("/governance/erasure/students", "POST", principal.token, { studentId: String(fx.grad._id), reason: `P89 graduate asked ${stamp}` });
     const reqId = req.data?.data?._id as string;
     assert(req.status === 201 && req.data?.data?.subjectType === "STUDENT" && !JSON.stringify(req.data?.data).includes(`P89 Graduate ${stamp}`), "The request is recorded without copying the student's name", req.data?.data);
@@ -440,6 +443,9 @@ async function run() {
       m: await StudentMentoring.findOne({ registerNumber: fx.grad.registerNumber }).lean(),
     }));
     assert(after.s?.name === `Former student (…${fx.grad.registerNumber.slice(-4)})` && !after.s?.email && !after.s?.section && !!after.s?.personalDataErasedAt && after.s?.registerNumber === fx.grad.registerNumber, "Name, email and section are cleared; the register number stays so records stay linked", after.s && { n: after.s.name, e: after.s.email, r: after.s.registerNumber });
+    const paperAfter = await inA(() => CanonicalPublication.collection.findOne({ _id: paper.insertedId }));
+    assert((paperAfter as any)?.authors?.[0]?.name === gradName, "The student's name stays on work already published", (paperAfter as any)?.authors?.[0]?.name);
+    await inA(() => CanonicalPublication.collection.deleteOne({ _id: paper.insertedId }));
     const mJson = JSON.stringify(after.m ?? {});
     assert(!!after.m && !mJson.includes(`P89 private concern ${stamp}`) && !mJson.includes(`P89 personal matter ${stamp}`) && !mJson.includes(`P89 Graduate ${stamp}`), "Mentoring notes about the student are cleared too", after.m?.studentName);
     const listed2 = await a(`/students?search=${encodeURIComponent(fx.grad.registerNumber)}`, "GET", principal.token);

@@ -12,6 +12,8 @@ import { User } from "../models/User.js";
 import { Faculty } from "../models/Faculty.js";
 import { Department } from "../models/Department.js";
 import { Publication } from "../models/Publication.js";
+import { CanonicalPublication } from "../models/CanonicalPublication.js";
+import ExcelJS from "exceljs";
 import { DocumentRecord } from "../models/Document.js";
 import { CustomField, CustomFieldValues, ReportSchedule } from "../models/Governance.js";
 import { ReportingPeriod } from "../models/ReportingPeriod.js";
@@ -138,6 +140,20 @@ async function run() {
     assert(bad(blocked) && blocked.data?.message?.includes(`Grant acknowledged ${stamp}`), "Submitting without the required extra field is refused, naming it", blocked.data?.message);
     const still = await inA(() => Publication.findById(fx.pub._id).select("verificationStatus").lean());
     assert(still?.verificationStatus === "DRAFT", "The record stays a draft", still?.verificationStatus);
+    // Imports are not blocked: an imported paper waits for verification even with the field empty
+    const wb = new ExcelJS.Workbook();
+    const sh = wb.addWorksheet("Data");
+    sh.addRow(["Employee ID", "Title", "Type", "Journal or Conference", "DOI", "Publication Date", "Academic Year", "Indexing", "Quartile", "Author Position"]);
+    sh.addRow([fx.u.employeeId, `P91 Imported paper ${stamp}`, "Journal", "Journal of Imports", `10.5555/p91.${stamp}`, "2036-09-15", AY, "Scopus", "Q1", "First Author"]);
+    const importForm = new FormData();
+    importForm.append("file", new Blob([Buffer.from(await wb.xlsx.writeBuffer())], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "pubs.xlsx");
+    const imp = await call("/records-import/PUBLICATION/commit", "POST", facX.token, undefined, importForm);
+    const impPub = await inA(() => Publication.findOne({ title: `P91 Imported paper ${stamp}` }).lean());
+    assert(imp.status === 200 && impPub?.verificationStatus === "SUBMITTED", "An Excel import is not blocked by the empty required field; the paper waits for verification", imp.data?.data?.summary ?? imp.data?.message);
+    if (impPub) await inA(async () => {
+      await Publication.deleteOne({ _id: impPub._id });
+      if ((impPub as any).canonicalId) await CanonicalPublication.deleteOne({ _id: (impPub as any).canonicalId });
+    });
     const saved = await call(`/custom-fields/values/PUBLICATION/${fx.pub._id}`, "PUT", facX.token, { values: { [`grant_ack_${stamp}`]: "Yes" } });
     const ok = await call(`/publications/${fx.pub._id}/submit`, "POST", facX.token, {});
     assert(saved.status === 200 && ok.status === 200, "Once it is filled in, the record is submitted", [saved.data?.message, ok.data?.message]);

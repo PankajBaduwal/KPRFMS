@@ -12,6 +12,7 @@ import { evaluate, type Profile, type Result } from './appraisal-engine.js';
 import { loadSources } from './appraisal-metrics.js';
 import { appraisalPolicyService } from './appraisal-policy.service.js';
 import type { AuthenticatedUser } from '../types/index.js';
+import { User } from '../models/User.js';
 
 /**
  * Appraisal scorecards (requirements addendum 4.2): live self-evaluation from linked records,
@@ -57,17 +58,24 @@ export function experienceYears(f: FacultyLean, academicYear: string) {
   return Math.round((ms / (365.25 * 24 * 3600 * 1000)) * 10) / 10;
 }
 
+/** Some older faculty profiles have no name of their own: the account's name stands in */
+async function withName(f: FacultyLean): Promise<FacultyLean> {
+  if (f.name) return f;
+  const u = await User.findById(f.userId).select('name').lean();
+  return { ...f, name: u?.name ?? '' };
+}
+
 class ScorecardService {
   private async facultyOf(user: Actor) {
     const f = (await Faculty.findOne({ userId: user.id }).lean()) as FacultyLean | null;
     if (!f) throw AppError.badRequest('Your account has no faculty profile, so there is no appraisal to show.');
-    return f;
+    return withName(f);
   }
 
   private async facultyById(id: string) {
     const f = (await Faculty.findById(id).lean()) as FacultyLean | null;
     if (!f) throw AppError.notFound('Faculty member not found.');
-    return f;
+    return withName(f);
   }
 
   private isOwner(user: Actor, f: FacultyLean) {
@@ -317,6 +325,9 @@ class ScorecardService {
       facultyFilter.departmentId = new Types.ObjectId(user.departmentId);
     } else if (q.departmentId) facultyFilter.departmentId = new Types.ObjectId(objectId.parse(q.departmentId));
     const faculty = await Faculty.find(facultyFilter).select('name employeeId designation departmentId userId').populate('departmentId', 'name code').sort({ name: 1 }).lean();
+    // Profiles without a name of their own show the account's name
+    const unnamed = faculty.filter((x) => !x.name).map((x) => x.userId);
+    const accountNames = new Map(unnamed.length ? (await User.find({ _id: { $in: unnamed } }).select('name').lean()).map((u) => [String(u._id), u.name]) : []);
     const cards = policy ? await AppraisalScorecard.find({ academicYear: q.academicYear, lineageId: policy.lineageId, facultyId: { $in: faculty.map((x) => x._id) } }).select('-submitted.items -final.items').lean() : [];
     const byFaculty = new Map(cards.map((c) => [String(c.facultyId), c]));
     let items = faculty
@@ -324,7 +335,7 @@ class ScorecardService {
       .map((x) => {
         const c = byFaculty.get(String(x._id));
         const totals = ((c?.final ?? c?.submitted) as { totals?: Result['totals'] } | undefined)?.totals;
-        return { facultyId: x._id, name: x.name, employeeId: x.employeeId, designation: x.designation, department: x.departmentId, scorecardId: c?._id, status: c?.status ?? 'NOT_SUBMITTED', totals, submittedAt: c?.submittedAt, signedOffAt: c?.signedOffAt, openAppeal: c?.status === 'APPEALED' };
+        return { facultyId: x._id, name: x.name || accountNames.get(String(x.userId)) || '', employeeId: x.employeeId, designation: x.designation, department: x.departmentId, scorecardId: c?._id, status: c?.status ?? 'NOT_SUBMITTED', totals, submittedAt: c?.submittedAt, signedOffAt: c?.signedOffAt, openAppeal: c?.status === 'APPEALED' };
       });
     const counts = items.reduce<Record<string, number>>((m, i) => ((m[i.status] = (m[i.status] ?? 0) + 1), m), {});
     if (q.status) items = items.filter((i) => i.status === q.status);
