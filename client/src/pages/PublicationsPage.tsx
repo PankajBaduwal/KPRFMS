@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { publicationService } from '../services/publication.service';
 import { useDebounce } from '../hooks';
@@ -307,9 +307,9 @@ export const PublicationsPage: React.FC = () => {
     },
     {
       key: 'scopus',
-      label: 'Scopus / SCI',
+      label: 'Scopus',
       icon: 'bi-award-fill',
-      matcher: (p) => ['SCOPUS', 'SCI', 'SCIE'].includes(p.indexing),
+      matcher: (p) => p.indexing === 'SCOPUS',
     },
     {
       key: 'verified',
@@ -319,59 +319,63 @@ export const PublicationsPage: React.FC = () => {
     },
     {
       key: 'review',
-      label: 'Needs Review',
+      label: 'Awaiting Review',
       icon: 'bi-hourglass-split',
-      matcher: (p) => ['SUBMITTED', 'UNDER_REVIEW'].includes(p.verificationStatus),
+      matcher: (p) => p.verificationStatus === 'SUBMITTED',
     },
   ];
 
-  // Quick filter counts from current view data
-  const quickFilterCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const q of quickFilters) {
-      if (q.key === 'all') {
-        counts[q.key] = totalCount;
-      } else {
-        counts[q.key] = publications.filter(q.matcher).length;
-      }
-    }
-    return counts;
-  }, [publications, totalCount]);
+  // Quick filter counts: asked of the server with the same filter each pill applies,
+  // so they cover every page of results, not only the rows loaded on screen
+  const [quickFilterCounts, setQuickFilterCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const base: PublicationFilters = {
+      page: 1,
+      limit: 1,
+      search: debouncedSearch.trim() || undefined,
+      academicYear: selectedYear || undefined,
+    };
+    const queries: Record<string, Partial<PublicationFilters>> = {
+      all: {},
+      journal: { publicationType: 'JOURNAL' },
+      conference: { publicationType: 'CONFERENCE' },
+      q1: { quartile: 'Q1' },
+      scopus: { indexing: 'SCOPUS' },
+      verified: { verificationStatus: 'VERIFIED' },
+      review: { verificationStatus: 'SUBMITTED' },
+    } as Record<string, Partial<PublicationFilters>>;
+    Promise.all(
+      Object.entries(queries).map(async ([key, q]) => {
+        try {
+          const res = await publicationService.getPublications({ ...base, ...q } as PublicationFilters);
+          return [key, res.total ?? res.pagination?.total ?? 0] as const;
+        } catch {
+          return [key, undefined] as const;
+        }
+      }),
+    ).then((pairs) => {
+      if (cancelled) return;
+      const next: Record<string, number> = {};
+      for (const [k, v] of pairs) if (v !== undefined) next[k] = v;
+      setQuickFilterCounts(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, selectedYear, totalCount]);
 
+  // Each pill shows one category on its own, so the list matches the pill's count
   const handleApplyQuickFilter = (key: string) => {
     setCurrentPage(1);
-    switch (key) {
-      case 'all':
-        handleResetFilters();
-        break;
-      case 'journal':
-        setSelectedType('JOURNAL');
-        setSelectedQuartile('');
-        setSelectedIndexing('');
-        setSelectedVerificationStatus('');
-        break;
-      case 'conference':
-        setSelectedType('CONFERENCE');
-        setSelectedQuartile('');
-        setSelectedIndexing('');
-        setSelectedVerificationStatus('');
-        break;
-      case 'q1':
-        setSelectedQuartile('Q1');
-        setSelectedType('');
-        break;
-      case 'scopus':
-        setSelectedIndexing('SCOPUS');
-        setSelectedType('');
-        setSelectedQuartile('');
-        break;
-      case 'verified':
-        setSelectedVerificationStatus('VERIFIED');
-        break;
-      case 'review':
-        setSelectedVerificationStatus('SUBMITTED');
-        break;
+    if (key === 'all') {
+      handleResetFilters();
+      return;
     }
+    setSelectedType(key === 'journal' ? 'JOURNAL' : key === 'conference' ? 'CONFERENCE' : '');
+    setSelectedQuartile(key === 'q1' ? 'Q1' : '');
+    setSelectedIndexing(key === 'scopus' ? 'SCOPUS' : '');
+    setSelectedVerificationStatus(key === 'verified' ? 'VERIFIED' : key === 'review' ? 'SUBMITTED' : '');
   };
 
   // Count active filters

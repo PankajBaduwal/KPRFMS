@@ -15,6 +15,7 @@ import {
   ConsultancyModal,
   ReviewIPRModal,
   useToast,
+  Pagination,
 } from '../components';
 import { useAuthStore } from '../stores/authStore';
 import { iprService } from '../services/ipr.service';
@@ -70,6 +71,10 @@ export const IPRConsultancyPage: React.FC = () => {
   const [copyrights, setCopyrights] = useState<ICopyright[]>([]);
   const [consultancies, setConsultancies] = useState<IConsultancy[]>([]);
   const [analytics, setAnalytics] = useState<IIPRAnalytics | null>(null);
+  // Each list is paged on the server: keep the page and the full count per tab
+  const [pageSize, setPageSize] = useState(10);
+  const [pages, setPages] = useState({ PATENTS: 1, COPYRIGHTS: 1, CONSULTANCY: 1 });
+  const [totals, setTotals] = useState({ PATENTS: 0, COPYRIGHTS: 0, CONSULTANCY: 0 });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -138,15 +143,21 @@ export const IPRConsultancyPage: React.FC = () => {
 
       const [patentsRes, copyrightsRes, consultanciesRes, analyticsRes] = await Promise.all([
         iprService.getPatents({
+          page: pages.PATENTS,
+          limit: pageSize,
           search: searchTerm || undefined,
           academicYear: academicYearFilter || undefined,
           status: (activeTab === 'PATENTS' && statusFilter ? (statusFilter as any) : undefined),
         }),
         iprService.getCopyrights({
+          page: pages.COPYRIGHTS,
+          limit: pageSize,
           search: searchTerm || undefined,
           academicYear: academicYearFilter || undefined,
         }),
         iprService.getConsultancies({
+          page: pages.CONSULTANCY,
+          limit: pageSize,
           search: searchTerm || undefined,
           academicYear: academicYearFilter || undefined,
           status: (activeTab === 'CONSULTANCY' && statusFilter ? (statusFilter as any) : undefined),
@@ -160,13 +171,34 @@ export const IPRConsultancyPage: React.FC = () => {
       setCopyrights(copyrightsRes.copyrights);
       setConsultancies(consultanciesRes.consultancies);
       setAnalytics(analyticsRes);
+      setTotals({ PATENTS: patentsRes.total, COPYRIGHTS: copyrightsRes.total, CONSULTANCY: consultanciesRes.total });
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to retrieve IPR & Consultancy data.');
     } finally {
       setLoading(false);
       setHasLoaded(true);
     }
-  }, [searchTerm, academicYearFilter, statusFilter, activeTab]);
+  }, [searchTerm, academicYearFilter, statusFilter, activeTab, pages, pageSize]);
+
+  // A changed filter starts every list again from its first page
+  useEffect(() => {
+    setPages((cur) => (cur.PATENTS === 1 && cur.COPYRIGHTS === 1 && cur.CONSULTANCY === 1 ? cur : { PATENTS: 1, COPYRIGHTS: 1, CONSULTANCY: 1 }));
+  }, [searchTerm, academicYearFilter, statusFilter]);
+
+  const pager = (tab: 'PATENTS' | 'COPYRIGHTS' | 'CONSULTANCY') => (
+    <Pagination
+      currentPage={pages[tab]}
+      totalPages={Math.max(1, Math.ceil(totals[tab] / pageSize))}
+      totalItems={totals[tab]}
+      pageSize={pageSize}
+      pageSizeOptions={[10, 20, 50]}
+      onPageChange={(p) => setPages((cur) => ({ ...cur, [tab]: p }))}
+      onPageSizeChange={(size) => {
+        setPageSize(size);
+        setPages({ PATENTS: 1, COPYRIGHTS: 1, CONSULTANCY: 1 });
+      }}
+    />
+  );
 
   useEffect(() => {
     fetchData();
@@ -462,7 +494,7 @@ export const IPRConsultancyPage: React.FC = () => {
             transition: 'all 0.15s ease',
           }}
         >
-          Patents ({patents.length})
+          Patents ({totals.PATENTS})
         </button>
 
         <button
@@ -479,7 +511,7 @@ export const IPRConsultancyPage: React.FC = () => {
             transition: 'all 0.15s ease',
           }}
         >
-          Copyrights ({copyrights.length})
+          Copyrights ({totals.COPYRIGHTS})
         </button>
 
         <button
@@ -496,7 +528,7 @@ export const IPRConsultancyPage: React.FC = () => {
             transition: 'all 0.15s ease',
           }}
         >
-          Consultancy ({consultancies.length})
+          Consultancy ({totals.CONSULTANCY})
         </button>
 
         <button
@@ -784,6 +816,7 @@ export const IPRConsultancyPage: React.FC = () => {
                 })}
               </tbody>
             </table>
+            {pager('PATENTS')}
           </div>
         )
       ) : activeTab === 'COPYRIGHTS' ? (
@@ -957,6 +990,7 @@ export const IPRConsultancyPage: React.FC = () => {
                 })}
               </tbody>
             </table>
+            {pager('COPYRIGHTS')}
           </div>
         )
       ) : activeTab === 'CONSULTANCY' ? (
@@ -1154,6 +1188,7 @@ export const IPRConsultancyPage: React.FC = () => {
                 })}
               </tbody>
             </table>
+            {pager('CONSULTANCY')}
           </div>
         )
       ) : (
