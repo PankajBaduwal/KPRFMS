@@ -354,6 +354,17 @@ async function run() {
     const list = await a(`/scorecards?${q}`, 'GET', hod.token);
     const rows: any[] = list.data?.data?.items ?? [];
     assert(list.status === 200 && rows.some((r) => String(r.facultyId) === String(fx.one.f._id) && r.status === 'REVIEWED') && !rows.some((r) => String(r.facultyId) === String(fx.two.f._id)), 'The HOD’s list shows their department only, with status', { s: list.status, n: rows.length });
+    // A faculty profile saved without a name of its own still shows a name (the account's)
+    const noName = await inA(async () => {
+      const u = await User.create({ employeeId: `P86N${stamp}`, name: `Dr. P86 Unnamed ${stamp}`, email: `p86.n.${stamp}@college.edu`, role: 'FACULTY', status: 'ACTIVE', departmentId: fx.cse._id, passwordHash: 'x', emailVerified: true } as any);
+      const f = await Faculty.create({ userId: u._id, departmentId: fx.cse._id, employeeId: u.employeeId, name: u.name, designation: 'Assistant Professor' } as any);
+      await Faculty.collection.updateOne({ _id: f._id }, { $unset: { name: 1 } });
+      created.users.push(u._id);
+      created.faculty.push(f._id);
+      return f;
+    });
+    const named = ((await a(`/scorecards?${q}`, 'GET', hod.token)).data?.data?.items ?? []).find((r: any) => String(r.facultyId) === String(noName._id));
+    assert(named?.name === `Dr. P86 Unnamed ${stamp}`, 'A profile without its own name is listed under the account name', named);
 
     // ------------------------------------------------------------------
     console.log('\n--- 6. Sign-off frozen against later edits ---');
