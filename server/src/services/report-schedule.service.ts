@@ -52,7 +52,7 @@ class ReportScheduleService {
   async update(input: z.infer<typeof scheduleInput>, user: Actor, req?: Request) {
     if (!EDITORS.includes(user.role)) throw AppError.forbidden('Only the Principal, Dean or an administrator can schedule report preparation.');
     const before = await this.get();
-    const doc = await ReportSchedule.findOneAndUpdate({ key: 'default' }, { $set: { ...input, updatedByName: user.name } }, { upsert: true, new: true }).lean();
+    const doc = await ReportSchedule.findOneAndUpdate({ key: 'default' }, { $set: { ...input, updatedByName: user.name } }, { upsert: true, returnDocument: 'after' }).lean();
     await recordAudit({ userId: user.id, action: 'REPORT_SCHEDULE_UPDATED', module: 'REPORTS', resource: 'ReportSchedule', previousState: before, newState: doc, req } as never);
     return doc;
   }
