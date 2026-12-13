@@ -1,4 +1,5 @@
 import type { Response, NextFunction } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { patentService } from '../services/patent.service.js';
 import {
   patentSchema,
@@ -38,6 +39,7 @@ export class PatentController {
   async submit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const remarks = req.body?.remarks as string | undefined;
+      await customBuilderService.assertRequiredFilled('PATENT', req.params.id as string);
       const patent = await patentService.submitPatent(
         req.params.id as string,
         req.user!,

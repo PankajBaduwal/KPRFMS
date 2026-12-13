@@ -9,6 +9,7 @@ import {
   type ReminderRun,
 } from "../../services/governance.service";
 import { Empty, Section, errorText } from "../setup/shared";
+import { ReportScheduleSection } from "./ReportScheduleSection";
 
 const ROLE_LABELS: Record<EscalationRole, string> = {
   HOD: "HoD",
@@ -286,6 +287,8 @@ export const RemindersTab: React.FC = () => {
           )}
         </Section>
       )}
+
+      <ReportScheduleSection />
 
       <Section
         title="Recently sent"

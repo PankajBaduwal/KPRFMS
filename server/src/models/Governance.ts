@@ -191,6 +191,39 @@ export const AutomationState = tenantModel<IAutomationState>(
   automationStateSchema,
 );
 
+// ───────────────────────────── Scheduled report preparation ─────────────────────────────
+
+/** Which reporting periods get a draft report prepared automatically once they end (addendum 5.1) */
+export const SCHEDULE_PERIOD_TYPES = ["MONTH", "QUARTER", "HALF_YEAR", "ACADEMIC_YEAR", "CALENDAR_YEAR"] as const;
+export const SCHEDULE_SCOPES = ["INSTITUTION", "EACH_DEPARTMENT"] as const;
+
+export interface IReportSchedule {
+  _id: Types.ObjectId;
+  key: string;
+  enabled: boolean;
+  periodTypes: Array<(typeof SCHEDULE_PERIOD_TYPES)[number]>;
+  /** Institution-wide only, or one draft per department as well */
+  scope: (typeof SCHEDULE_SCOPES)[number];
+  /** Days after a period ends before its draft is prepared (lets late entries arrive) */
+  daysAfterEnd: number;
+  updatedByName?: string;
+  updatedAt: Date;
+}
+
+const reportScheduleSchema = new Schema<IReportSchedule>(
+  {
+    key: { type: String, required: true, unique: true, default: "default" },
+    enabled: { type: Boolean, default: false },
+    periodTypes: { type: [{ type: String, enum: SCHEDULE_PERIOD_TYPES }], default: ["QUARTER"] },
+    scope: { type: String, enum: SCHEDULE_SCOPES, default: "EACH_DEPARTMENT" },
+    daysAfterEnd: { type: Number, default: 7, min: 0, max: 90 },
+    updatedByName: String,
+  },
+  { timestamps: true, collection: "report_schedule" },
+);
+
+export const ReportSchedule = tenantModel<IReportSchedule>("ReportSchedule", reportScheduleSchema);
+
 // ───────────────────────────── Data governance ─────────────────────────────
 
 /** Floors that the institution cannot go below */

@@ -4,6 +4,7 @@
  * evidence files held in the institution's own storage.
  */
 import fs from 'fs';
+import { readStoredFileSync } from '../utils/fileCrypto.js';
 import path from 'path';
 import ExcelJS from 'exceljs';
 import { buildZip, type ZipEntry } from '../utils/zip.js';
@@ -175,7 +176,7 @@ export function toZip(r: AccreditationReport, institution: string) {
           }
           budget -= size;
           const name = `evidence/${packed.size + 1}_${path.basename(abs)}`;
-          entries.push({ name, data: fs.readFileSync(abs) });
+          entries.push({ name, data: readStoredFileSync(abs) });
           packed.set(abs, name);
         }
         local.push(packed.get(abs)!);

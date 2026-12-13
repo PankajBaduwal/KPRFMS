@@ -1,4 +1,5 @@
 import type { Response, NextFunction } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { copyrightService } from '../services/copyright.service.js';
 import {
   copyrightSchema,
@@ -38,6 +39,7 @@ export class CopyrightController {
   async submit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const remarks = req.body?.remarks as string | undefined;
+      await customBuilderService.assertRequiredFilled('COPYRIGHT', req.params.id as string);
       const copyright = await copyrightService.submitCopyright(
         req.params.id as string,
         req.user!,

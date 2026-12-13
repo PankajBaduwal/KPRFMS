@@ -1,4 +1,5 @@
 import fs from "fs";
+import { readStoredFileSync, writeEncryptedFileSync } from '../utils/fileCrypto.js';
 import path from "path";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -318,7 +319,7 @@ class GovernanceService {
             budget -= size;
             entries.push({
               name: `uploads/${path.relative(root, full).split(path.sep).join("/")}`,
-              data: fs.readFileSync(full),
+              data: readStoredFileSync(full),
             });
             filesIncluded++;
           }
@@ -343,7 +344,7 @@ class GovernanceService {
     const zip = buildZip(entries);
     const id = new Types.ObjectId();
     const fileName = `export-${id}.zip`;
-    fs.writeFileSync(path.join(this.exportDir(), fileName), zip);
+    writeEncryptedFileSync(path.join(this.exportDir(), fileName), zip, 'w');
     const doc = await DataExport.create({
       _id: id,
       status: "READY",
@@ -405,7 +406,7 @@ class GovernanceService {
       req,
     } as any);
     return {
-      file,
+      body: readStoredFileSync(file),
       name: `${requireTenant().code}-data-${e.createdAt.toISOString().slice(0, 10)}.zip`,
     };
   }

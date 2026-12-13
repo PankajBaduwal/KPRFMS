@@ -8,6 +8,7 @@ import { governanceService, policyInput, exportInput, erasureInput, studentErasu
 import { customBuilderService, fieldInput, valuesInput, reportInput, runQuery } from '../services/custom-builder.service.js';
 import { apiKeyService, keyInput } from '../services/api-key.service.js';
 import { rolePermissionService, policyInput as permissionInput } from '../services/role-permission.service.js';
+import { reportScheduleService, scheduleInput } from '../services/report-schedule.service.js';
 import { customActivityService, formInput, entryInput, entryUpdateInput, reviewInput, entryQuery } from '../services/custom-activity.service.js';
 import type { AuthenticatedRequest } from '../types/index.js';
 
@@ -61,6 +62,11 @@ reminderRoutes.get('/rules', h(async () => [{ rules: await reminderService.rules
 reminderRoutes.put('/rules/:kind', h(async (req) => [await reminderService.updateRule(String(req.params.kind).toUpperCase(), ruleInput.parse(req.body ?? {}), user(req), req), 'Reminder rule saved']));
 reminderRoutes.post('/preview', h(async (req) => [await reminderService.run({ dryRun: true, user: user(req) }), 'Reminders that are due']));
 reminderRoutes.post('/run', h(async (req) => [await reminderService.run({ dryRun: false, user: user(req), req }), 'Reminders sent']));
+// Scheduled preparation of draft period reports
+reminderRoutes.get('/report-schedule', h(async () => [await reportScheduleService.get(), 'Report preparation schedule']));
+reminderRoutes.put('/report-schedule', h(async (req) => [await reportScheduleService.update(scheduleInput.parse(req.body ?? {}), user(req), req), 'Schedule saved']));
+reminderRoutes.post('/report-schedule/preview', h(async (req) => [await reportScheduleService.run({ dryRun: true, user: user(req) }), 'Reports due for preparation']));
+reminderRoutes.post('/report-schedule/run', h(async (req) => [await reportScheduleService.run({ dryRun: false, user: user(req), req }), 'Draft reports prepared']));
 reminderRoutes.get(
   '/log',
   h(async (req) => {
@@ -82,8 +88,9 @@ governanceRoutes.get(
   h(async (req, res) => {
     const f = await governanceService.downloadExport(id(req.params.id), user(req), req);
     res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${f.name.replace(/"/g, '')}"`);
     res.setHeader('Cache-Control', 'no-store');
-    res.download(f.file, f.name);
+    res.status(200).send(f.body);
   })
 );
 // Adjustable role permissions

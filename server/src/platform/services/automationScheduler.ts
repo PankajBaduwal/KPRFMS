@@ -5,11 +5,14 @@ import { AutomationState, ReminderRule, DataPolicy } from '../../models/Governan
 import { reminderService } from '../../services/reminder.service.js';
 import { governanceService } from '../../services/governance.service.js';
 import { integrationService } from '../../services/integration.service.js';
+import { reportScheduleService } from '../../services/report-schedule.service.js';
+import { ReportSchedule } from '../../models/Governance.js';
 import { logger } from '../../utils/logger.js';
 
 /**
  * Daily automation for every active institution (addendum 5.2): reminders with escalation, the
- * retention purge when the institution switched it on, and licensed citation syncs that are due.
+ * retention purge when the institution switched it on, draft period reports when scheduled, and
+ * licensed citation syncs that are due.
  * AUTOMATION_EVERY_HOURS (default 24; 0 switches it off) sets how often each institution runs.
  * Nothing is written to an institution that has switched none of these on.
  */
@@ -53,6 +56,17 @@ export async function runInstitutionAutomation(now = new Date(), hours = automat
         done.push('retention purge');
       } catch (e) {
         await mark('retention', now, 'failed', e instanceof Error ? e.message : String(e));
+      }
+    }
+  }
+  if (await due('reports', hours, now)) {
+    if (await ReportSchedule.exists({ key: 'default', enabled: true })) {
+      try {
+        const r = await reportScheduleService.run({ now, user: null });
+        await mark('reports', now, `${r.prepared} prepared${r.failed.length ? `, ${r.failed.length} failed` : ''}`, r.failed.join('; ') || undefined);
+        if (r.prepared) done.push(`reports: ${r.prepared} drafts prepared`);
+      } catch (e) {
+        await mark('reports', now, 'failed', e instanceof Error ? e.message : String(e));
       }
     }
   }

@@ -1,4 +1,5 @@
 import { Router, type Request } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -135,6 +136,7 @@ prototypeRoutes.put('/:id', async (req, res, next) => {
 });
 prototypeRoutes.post('/:id/submit', async (req, res, next) => {
   try {
+    await customBuilderService.assertRequiredFilled('PROTOTYPE', id(req.params.id));
     sendSuccess(res, await prototypeService.submit(id(req.params.id), user(req), req), 'Submitted for verification');
   } catch (e) {
     next(e);

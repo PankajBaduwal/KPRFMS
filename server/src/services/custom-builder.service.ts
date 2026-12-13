@@ -20,6 +20,7 @@ import { resolveScope, facultyIn } from './report-scope.js';
 import { recordAudit } from '../audit/auditLogger.js';
 import { AppError } from '../utils/AppError.js';
 import { isValidAcademicYear } from '../utils/academicYear.js';
+import { getInstitutionProfile } from '../utils/institution.js';
 
 /**
  * Custom fields and saved reports without code changes (addendum 5.1, A12; an optional module for
@@ -227,6 +228,24 @@ class CustomBuilderService {
       updatedAt: doc?.updatedAt,
       updatedByName: doc?.updatedByName,
     };
+  }
+
+  /**
+   * Required extra fields must be filled before a record goes for verification. Checked when the
+   * faculty member submits; does nothing while the module is off or the type has no required fields.
+   */
+  async assertRequiredFilled(recordType: CustomRecordType, recordId: string) {
+    const { enabledModules } = await getInstitutionProfile();
+    if (!enabledModules.includes('customBuilder')) return;
+    const required = await CustomField.find({ recordType, active: true, required: true } as never).sort({ order: 1, label: 1 }).lean();
+    if (!required.length || !Types.ObjectId.isValid(recordId)) return;
+    const doc = await CustomFieldValues.findOne({ recordType, recordId: new Types.ObjectId(recordId) } as never).lean();
+    const values = (doc?.values ?? {}) as Record<string, unknown>;
+    const empty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+    const missing = required.filter((f) => empty(values[f.key])).map((f) => f.label);
+    if (missing.length) {
+      throw AppError.badRequest(`Fill in the extra details before submitting: ${missing.join(', ')}.`, [{ field: 'customFields', message: missing.join(', ') }] as never);
+    }
   }
 
   async saveValues(recordType: string, recordId: string, input: z.infer<typeof valuesInput>, user: Actor, req?: Request) {

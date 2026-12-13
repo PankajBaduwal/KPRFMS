@@ -1,4 +1,5 @@
 import type { Response, NextFunction } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { consultancyService } from '../services/consultancy.service.js';
 import {
   consultancySchema,
@@ -38,6 +39,7 @@ export class ConsultancyController {
   async submit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const remarks = req.body?.remarks as string | undefined;
+      await customBuilderService.assertRequiredFilled('CONSULTANCY', req.params.id as string);
       const consultancy = await consultancyService.submitConsultancy(
         req.params.id as string,
         req.user!,

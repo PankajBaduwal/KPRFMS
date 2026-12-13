@@ -1,4 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -47,7 +48,10 @@ organisedEventRoutes.get(
   })
 );
 organisedEventRoutes.put('/:id', h(async (req) => [await organisedEventService.update(id(req.params.id), eventUpdate.parse(req.body ?? {}), user(req), req), 'Event updated']));
-organisedEventRoutes.post('/:id/submit', h(async (req) => [await organisedEventService.submit(id(req.params.id), user(req), req), 'Submitted for verification']));
+organisedEventRoutes.post('/:id/submit', h(async (req) => {
+  await customBuilderService.assertRequiredFilled('ORGANISED_EVENT', id(req.params.id));
+  return [await organisedEventService.submit(id(req.params.id), user(req), req), 'Submitted for verification'];
+}));
 organisedEventRoutes.delete('/:id', h(async (req) => [await organisedEventService.remove(id(req.params.id), user(req), req), 'Event deleted']));
 
 // ---------------- Student feedback ----------------

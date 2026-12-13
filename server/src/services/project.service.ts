@@ -1,4 +1,5 @@
 import { grantTrackingService } from './grant-tracking.service.js';
+import { customBuilderService } from './custom-builder.service.js';
 import { Types } from 'mongoose';
 import type { Request } from 'express';
 import { Project, IProjectDoc, PROJECT_STATUS, FUNDING_TYPES } from '../models/Project.js';
@@ -341,6 +342,8 @@ export class ProjectService {
     } else if (to === PROJECT_STATUS.IDEA || to === PROJECT_STATUS.DRAFT) {
       project.verificationStatus = VERIFICATION.DRAFT;
     } else {
+      // The investigator sends the project for verification: required extra details first
+      if (project.verificationStatus === VERIFICATION.DRAFT) await customBuilderService.assertRequiredFilled('PROJECT', String(project._id));
       project.verificationStatus = VERIFICATION.SUBMITTED;
     }
 
