@@ -264,7 +264,7 @@ export const DepartmentConsolePage: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
             gap: '1rem',
             marginBottom: '1.5rem',
           }}
@@ -858,7 +858,7 @@ export const DepartmentConsolePage: React.FC = () => {
           {analytics ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               {/* Row 1: Publications & Research Projects */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '1.25rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: '1.25rem' }}>
                 {/* Publications Timeline */}
                 <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                   <h3 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 700, color: '#172B45' }}>
@@ -947,7 +947,7 @@ export const DepartmentConsolePage: React.FC = () => {
                   <i className="bi bi-pie-chart" style={{ marginRight: '6px', color: '#2864A5' }} />
                   Teaching Workload Distribution by Academic Cadre
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '1rem' }}>
                   <div style={{ padding: '1rem', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '6px' }}>Professors</div>
                     <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Avg Hours: <strong>{analytics.workloadDistribution.professors.avgHours} hrs/wk</strong></div>
@@ -976,7 +976,7 @@ export const DepartmentConsolePage: React.FC = () => {
               )}
 
               {/* Row 3: FDPs, Mentoring, PhD Scholars, Student Projects */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
                 {/* Faculty Development */}
                 <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                   <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', fontWeight: 700 }}>Faculty Development & FDPs</h4>
@@ -1070,7 +1070,7 @@ export const DepartmentConsolePage: React.FC = () => {
             Quickly navigate to respective module review queues requiring HOD recommendation or verification.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
             {/* Leaves */}
             <div
               onClick={() => navigate(ROUTES.LEAVES)}

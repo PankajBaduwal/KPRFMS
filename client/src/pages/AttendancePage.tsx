@@ -977,7 +977,7 @@ export const AttendancePage: React.FC = () => {
             <>
               {loadingMonthly && <div className="loading-bar" role="progressbar" aria-label="Updating monthly summary" />}
               {/* KPI Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))', gap: '12px' }}>
                 <div style={{ padding: '14px', borderRadius: '8px', backgroundColor: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Working Days / Month</div>
                   <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
@@ -1195,7 +1195,7 @@ export const AttendancePage: React.FC = () => {
             <>
               {loadingYearly && <div className="loading-bar" role="progressbar" aria-label="Updating yearly summary" />}
               {/* KPIs */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
                 <div style={{ padding: '16px', borderRadius: '8px', backgroundColor: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Total Recorded Days</div>
                   <div style={{ fontSize: '26px', fontWeight: 700, marginTop: '4px' }}>
@@ -1230,7 +1230,7 @@ export const AttendancePage: React.FC = () => {
                     nextStep="Monthly progression appears here as attendance is recorded. Try another academic year."
                   />
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '12px' }}>
                     {Object.entries(yearlySummary.monthlyBreakdown).map(([mKey, mData]) => (
                       <div
                         key={mKey}
@@ -1771,7 +1771,7 @@ export const AttendancePage: React.FC = () => {
             <>
               {loadingOverview && <div className="loading-bar" role="progressbar" aria-label="Updating institution overview" />}
               {/* Institution KPI summary */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))', gap: '10px' }}>
                 {[
                   { label: 'Total Tracked', count: institutionOverview.institution.total, color: '#6366f1' },
                   { label: 'Present', count: institutionOverview.institution.present, color: '#2E9461' },

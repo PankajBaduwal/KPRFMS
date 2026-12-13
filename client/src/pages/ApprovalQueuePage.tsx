@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { DELEGABLE_RECORD_TYPES, foundationsService } from '../services/foundations.service';
 import { useSearchParams } from 'react-router-dom';
 import { approvalQueueService } from '../services/approval-queue.service';
 import type {
@@ -15,6 +16,27 @@ import { formatErrorMessage } from '../utils/errorHandler';
 import { useAuthStore } from '../stores/authStore';
 import { useAcademicYears } from '../hooks/useAcademicYears';
 import { FEATURES } from '../constants/features';
+
+const RECORD_TYPE_OPTIONS: Array<[string, string]> = [
+  ['PUBLICATION', 'Publications'],
+  ['PROJECT', 'Funded / Research Projects'],
+  ['ACADEMIC_ACTIVITY', 'Academic Activities (FDP/Conf)'],
+  ['PATENT', 'Patents'],
+  ['COPYRIGHT', 'Copyrights'],
+  ['CONSULTANCY', 'Industry Consultancies'],
+  ['STUDENT_PROJECT', 'Student Projects'],
+  ['PROTOTYPE', 'Prototypes & Products'],
+  ['ORGANISED_EVENT', 'Organised Events'],
+  ['FACULTY_COMMITTEE', 'Committee Service'],
+  ['LEAVE', 'Leave Applications'],
+  ['ATTENDANCE_CORRECTION', 'Attendance Corrections'],
+  ['APPRAISAL', 'Faculty Appraisals'],
+  ['FACULTY_COURSE', 'Courses & Certifications'],
+  ['FACULTY_ACHIEVEMENT', 'Achievements'],
+  ['QUALIFICATION', 'Qualifications'],
+  ['EXPERIENCE', 'Experience'],
+  ['CUSTOM_ACTIVITY', 'Other Activities (institution forms)'],
+];
 
 export const ApprovalQueuePage: React.FC = () => {
   const { user } = useAuthStore();
@@ -84,6 +106,23 @@ export const ApprovalQueuePage: React.FC = () => {
 
   // Check elevated role
   const isLeadership = ['ADMIN', 'PRINCIPAL', 'DEAN'].includes(user?.role || '');
+  // A faculty member here is a delegated verifier: limited to the departments and record types delegated to them
+  const isDelegate = user?.role === 'FACULTY';
+  const [delegatedTypes, setDelegatedTypes] = useState<string[] | null>(null);
+  const [delegationReady, setDelegationReady] = useState(!isDelegate);
+
+  useEffect(() => {
+    if (!isDelegate) return;
+    foundationsService
+      .myDelegations()
+      .then((mine) => {
+        setDepartments(mine.departments);
+        setDelegatedTypes(mine.recordTypes);
+        if (mine.departments.length > 0 && !selectedDeptId) setSelectedDeptId(mine.departments[0]._id);
+      })
+      .catch(() => setDepartments([]))
+      .finally(() => setDelegationReady(true));
+  }, [isDelegate]);
 
   // Load departments if leadership
   useEffect(() => {
@@ -101,6 +140,13 @@ export const ApprovalQueuePage: React.FC = () => {
 
   // Fetch queue
   const fetchQueue = useCallback(async () => {
+    if (!delegationReady) return;
+    if (isDelegate && departments.length === 0) {
+      setHasLoaded(true);
+      setLoading(false);
+      setQueueError('No one has delegated verification to you at the moment.');
+      return;
+    }
     const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
@@ -131,7 +177,7 @@ export const ApprovalQueuePage: React.FC = () => {
         setLoading(false);
       }
     }
-  }, [selectedDeptId, statusTab, recordType, academicYear, search, pagination.page, pagination.limit, sortBy, sortOrder]);
+  }, [selectedDeptId, statusTab, recordType, academicYear, search, pagination.page, pagination.limit, sortBy, sortOrder, delegationReady, isDelegate, departments.length]);
 
   useEffect(() => {
     fetchQueue();
@@ -292,7 +338,7 @@ export const ApprovalQueuePage: React.FC = () => {
         {/* Header Right: Department & Action Bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {/* Department Switcher for Leadership */}
-          {isLeadership && departments.length > 0 && (
+          {(isLeadership || isDelegate) && departments.length > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>Department:</span>
               <select
@@ -321,7 +367,7 @@ export const ApprovalQueuePage: React.FC = () => {
           )}
 
           {/* Department Badge for HOD */}
-          {!isLeadership && department && (
+          {!isLeadership && !isDelegate && department && (
             <div
               style={{
                 padding: '6px 14px',
@@ -488,20 +534,11 @@ export const ApprovalQueuePage: React.FC = () => {
             }}
           >
             <option value="">All Record Types</option>
-            <option value="PUBLICATION">Publications</option>
-            <option value="PROJECT">Funded / Research Projects</option>
-            <option value="ACADEMIC_ACTIVITY">Academic Activities (FDP/Conf)</option>
-            <option value="PATENT">Patents</option>
-            <option value="COPYRIGHT">Copyrights</option>
-            <option value="CONSULTANCY">Industry Consultancies</option>
-            <option value="STUDENT_PROJECT">Student Projects</option>
-            <option value="LEAVE">Leave Applications</option>
-            <option value="ATTENDANCE_CORRECTION">Attendance Corrections</option>
-            <option value="APPRAISAL">Faculty Appraisals</option>
-            <option value="FACULTY_COURSE">Courses & Certifications</option>
-            <option value="FACULTY_ACHIEVEMENT">Achievements</option>
-            <option value="QUALIFICATION">Qualifications</option>
-            <option value="EXPERIENCE">Experience</option>
+            {RECORD_TYPE_OPTIONS.filter(([value]) => !isDelegate || (delegatedTypes && delegatedTypes.length > 0 ? delegatedTypes.includes(value) : DELEGABLE_RECORD_TYPES.includes(value as never))).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
 
           {/* Academic Year Dropdown */}

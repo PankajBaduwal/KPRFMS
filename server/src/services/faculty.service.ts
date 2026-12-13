@@ -384,12 +384,12 @@ export class FacultyService {
 
     const faculties = await facultyRepository.findAll(
       filter,
-      'name employeeId designation departmentId userId verificationStatus profilePhoto basicInfo createdAt experience.roleType experience.totalYears experience.totalMonths'
+      'name employeeId designation facultyCategory programmeAffiliations departmentId userId verificationStatus profilePhoto basicInfo createdAt experience.roleType experience.totalYears experience.totalMonths'
     );
 
     // Real publication counts live in the Publication collection (drafts and rejected entries excluded)
     const counts = await Publication.aggregate<{ _id: Types.ObjectId; n: number }>([
-      { $match: { facultyId: { $in: faculties.map((f) => f._id) }, verificationStatus: { $nin: ['DRAFT', 'REJECTED'] } } },
+      { $match: { facultyId: { $in: faculties.map((f) => f._id) }, verificationStatus: { $nin: ['DRAFT', 'REJECTED'] }, claimRole: { $ne: 'SUPERVISOR' } } },
       { $group: { _id: '$facultyId', n: { $sum: 1 } } },
     ]);
     const countByFaculty = new Map(counts.map((c) => [String(c._id), c.n]));

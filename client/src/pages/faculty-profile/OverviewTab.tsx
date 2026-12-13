@@ -1,10 +1,14 @@
 // Extracted from FacultyProfilePage.tsx — the "overview" tab.
-import { Button, Badge, EmptyState, RecordStatusBadge } from '../../components';
+// Main column: About, This term, Latest records. Side column: Verification, Research and Students figures.
+// Each block links to the tab that holds the full records.
+import { Badge, RecordStatusBadge } from '../../components';
 import { FEATURES } from '../../constants/features';
 import React from 'react';
 import type { FacultyProfile, FundedProject, SubjectTaught } from '../../types/index';
 import type { Qualification } from '../../types/faculty';
 import type { Publication } from '../../types/publication';
+import { humanize, projectFigures, projectRole, studentProjectFigures } from '../../utils/facultyFigures';
+import '../../styles/profile-overview.css';
 
 export interface OverviewTabProps {
   activeSubjects: SubjectTaught[];
@@ -56,720 +60,420 @@ export interface OverviewTabProps {
   workloadTheory: number;
 }
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({
-  activeSubjects,
-  batchesMentored,
-  completedPhdScholars,
-  completedProjects,
-  confPubs,
-  consultancyRevenue,
-  formatINR,
-  grantedPatents,
-  guidedProjectsCount,
-  highestQualification,
-  industryExpYears,
-  isLeadership,
-  isOwner,
-  journalPubs,
-  menteesCount,
-  ongoingPhdScholars,
-  ongoingProjects,
-  pendingExp,
-  pendingPubs,
-  pendingQuals,
-  pendingReviewCount,
-  pgProjectsCount,
-  profile,
-  recentPubs,
-  researchExpYears,
-  researchInterests,
-  scopusSciPubs,
-  setActiveTab,
-  teachingExpYears,
-  topProject,
-  totalConsultancy,
-  totalCopyrights,
-  totalExperienceYears,
-  totalFundedProjects,
-  totalPatents,
-  totalPendingVerification,
-  totalPhdScholars,
-  totalPubs,
-  totalSanctionedAmt,
-  totalWorkloadHours,
-  ugProjectsCount,
-  weeklyTimetableSessions,
-  workloadAdmin,
-  workloadLab,
-  workloadProject,
-  workloadStatus,
-  workloadTheory,
-}) => {
+const WORKLOAD_NORM = 16;
+type Tone = '' | 'ok' | 'warn' | 'bad' | 'info';
+
+const fmtYears = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} yr${n === 1 ? '' : 's'}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function recordTone(status?: string): [Tone, string] {
+  switch (status) {
+    case 'VERIFIED': return ['ok', 'Verified'];
+    case 'SUBMITTED':
+    case 'UNDER_REVIEW': return ['warn', 'In review'];
+    case 'REJECTED': return ['bad', 'Returned'];
+    case 'DRAFT': return ['', 'Draft'];
+    default: return ['', humanize(status) || '—'];
+  }
+}
+
+function fundingTone(status?: string): [Tone, string] {
+  if (['APPROVED', 'SANCTIONED', 'ONGOING'].includes(status || '')) return ['ok', humanize(status)];
+  if (status === 'COMPLETED') return ['info', 'Completed'];
+  if (status === 'REJECTED') return ['bad', 'Not funded'];
+  if (status === 'WITHDRAWN') return ['', 'Withdrawn'];
+  if (status === 'CLARIFICATION_REQUIRED') return ['warn', 'Clarification'];
+  return ['warn', humanize(status) || 'Submitted'];
+}
+
+function studentProjectTone(status?: string): [Tone, string] {
+  if (status === 'COMPLETED') return ['ok', 'Completed'];
+  if (status === 'SUBMITTED' || status === 'UNDER_REVIEW') return ['warn', humanize(status)];
+  return ['info', humanize(status) || 'Ongoing'];
+}
+
+const Card: React.FC<{
+  icon: string;
+  title: string;
+  action?: React.ReactNode;
+  className?: string;
+  bodyless?: boolean;
+  children: React.ReactNode;
+}> = ({ icon, title, action, className, bodyless, children }) => (
+  <section className={`po-card${className ? ` ${className}` : ''}`}>
+    <header className="po-card-head">
+      <h3><i className={`bi ${icon}`} aria-hidden="true" />{title}</h3>
+      {action}
+    </header>
+    {bodyless ? children : <div className="po-card-body">{children}</div>}
+  </section>
+);
+
+const Link: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
+  <button type="button" className="po-link" onClick={onClick}>
+    {children} <i className="bi bi-arrow-right" aria-hidden="true" />
+  </button>
+);
+
+const Row: React.FC<{ icon: string; title: string; meta?: React.ReactNode; tag?: [Tone, string] }> = ({ icon, title, meta, tag }) => (
+  <li className="po-row">
+    <span className="po-row-icon" aria-hidden="true"><i className={`bi ${icon}`} /></span>
+    <span className="po-row-text">
+      <strong title={title}>{title}</strong>
+      {meta && <small>{meta}</small>}
+    </span>
+    {tag && <span className={`po-tag ${tag[0]}`}>{tag[1]}</span>}
+  </li>
+);
+
+const KV: React.FC<{ label: string; note?: React.ReactNode; value: React.ReactNode; flag?: boolean }> = ({ label, note, value, flag }) => (
+  <li className={flag ? 'has-items' : undefined}>
+    <span className="po-kv-label">
+      {label}
+      {note && <small>{note}</small>}
+    </span>
+    <span className="po-kv-val">{value}</span>
+  </li>
+);
+
+export const OverviewTab: React.FC<OverviewTabProps> = (props) => {
+  const {
+    activeSubjects, batchesMentored, completedPhdScholars, confPubs, consultancyRevenue, formatINR,
+    grantedPatents, highestQualification, industryExpYears, isLeadership, isOwner, journalPubs,
+    menteesCount, ongoingPhdScholars, pendingExp, pendingPubs, pendingQuals, pendingReviewCount, profile,
+    recentPubs, researchExpYears, researchInterests, scopusSciPubs, setActiveTab, teachingExpYears,
+    topProject, totalConsultancy, totalCopyrights, totalExperienceYears, totalPatents,
+    totalPendingVerification, totalPhdScholars, totalPubs, totalWorkloadHours, weeklyTimetableSessions,
+    workloadAdmin, workloadLab, workloadProject, workloadStatus, workloadTheory,
+  } = props;
+
+  const p = profile as any;
+  const emp = profile.employment;
+  const joined = emp?.joiningDate
+    ? new Date(emp.joiningDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    : null;
+  const address = profile.basicInfo?.communicationAddress || profile.basicInfo?.permanentAddress;
+  const expParts = [
+    teachingExpYears > 0 && `Teaching ${fmtYears(teachingExpYears)}`,
+    industryExpYears > 0 && `Industry ${fmtYears(industryExpYears)}`,
+    researchExpYears > 0 && `Research ${fmtYears(researchExpYears)}`,
+  ].filter(Boolean).join(' · ');
+
+  // Verification
+  const status = profile.verificationStatus;
+  const tone = status === 'REJECTED' ? ' is-rejected' : status === 'VERIFIED' && totalPendingVerification === 0 ? '' : ' is-pending';
+  const headline =
+    status === 'REJECTED' ? 'Corrections requested'
+      : status === 'VERIFIED' ? (totalPendingVerification > 0 ? 'Profile verified' : 'Everything verified')
+      : 'Profile under review';
+  const subline = totalPendingVerification > 0
+    ? `${plural(totalPendingVerification, 'new record')} waiting for approval`
+    : 'No records waiting for approval';
+
+  // Workload bar
+  const scale = Math.max(totalWorkloadHours, WORKLOAD_NORM * 1.25, 1);
+  const parts = [
+    { label: 'Theory', h: workloadTheory, c: '#17365D' },
+    { label: 'Lab', h: workloadLab, c: '#2864A5' },
+    { label: 'Project', h: workloadProject, c: '#6F9BD1' },
+    { label: 'Admin', h: workloadAdmin, c: '#B4C8E2' },
+  ];
+
+  // Figures
+  const proj = projectFigures(profile);
+  const sp = studentProjectFigures(profile);
+  const scholars: any[] = p.phdScholars || [];
+  const studentProjects: any[] = p.studentProjects || [];
+  const sanctionedNote = proj.total === 0
+    ? 'No proposals yet'
+    : [
+        proj.live > 0 && `${proj.live} active`,
+        proj.completed > 0 && `${proj.completed} completed`,
+        proj.inReview > 0 && `${proj.inReview} in review`,
+        proj.notFunded > 0 && `${proj.notFunded} not funded`,
+      ].filter(Boolean).join(' · ');
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
-      {/* 1. Core Appointment Credentials & Academic Pedigree */}
-      <div className="pedigree-card">
-        <div className="pedigree-header">
-          <div>
-            <h2 className="pedigree-title">
-              <i className="bi bi-person-badge-fill text-primary" aria-hidden="true" />
-              <span>Faculty Identity &amp; Academic Pedigree</span>
-            </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--color-text-secondary, #64748b)' }}>
-              Core appointment credentials, academic background, institutional tenure, and contact coordinates.
-            </p>
-          </div>
-          <div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('academic')}
-              icon={<i className="bi bi-arrow-right" />}
-            >
-              View Academic Dossier
-            </Button>
-          </div>
-        </div>
-
-        <div className="pedigree-grid">
-          {/* Highest Qualification */}
-          <div className="pedigree-box">
-            <span className="pedigree-box-label">
-              <i className="bi bi-mortarboard" /> Highest Qualification
-            </span>
-            <div className="pedigree-box-val">
-              {highestQualification
-                ? `${highestQualification.degree}${highestQualification.specialization ? ` in ${highestQualification.specialization}` : ''}`
-                : 'Not Registered'}
-            </div>
-            <div className="pedigree-box-sub">
-              {highestQualification
-                ? `${highestQualification.institution} (${highestQualification.completionYear})`
-                : 'Degree credentials awaiting entry'}
-            </div>
-          </div>
-
-          {/* Cadre & Designation */}
-          <div className="pedigree-box">
-            <span className="pedigree-box-label">
-              <i className="bi bi-award" /> Cadre &amp; Designation
-            </span>
-            <div className="pedigree-box-val">
-              {profile.designation}
-            </div>
-            <div className="pedigree-box-sub" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span>Cadre: {profile.employment?.cadre || 'Professor'}</span>
-              <Badge variant="neutral">{profile.employment?.employmentType || 'REGULAR'}</Badge>
-              {profile.employment?.probationStatus === 'CONFIRMED' && (
-                <Badge variant="success">Confirmed</Badge>
-              )}
-            </div>
-          </div>
-
-          {/* Total Experience */}
-          <div className="pedigree-box">
-            <span className="pedigree-box-label">
-              <i className="bi bi-clock-history" /> Experience &amp; Seniority
-            </span>
-            <div className="pedigree-box-val">
-              {totalExperienceYears > 0 ? `${totalExperienceYears.toFixed(1)} years` : '—'}
-            </div>
-            <div className="pedigree-box-sub">
-              Teaching: {teachingExpYears.toFixed(1)}y &bull; Industry: {industryExpYears.toFixed(1)}y &bull; Research: {researchExpYears.toFixed(1)}y
-            </div>
-          </div>
-
-          {/* Date of Joining & IDs */}
-          <div className="pedigree-box">
-            <span className="pedigree-box-label">
-              <i className="bi bi-building-check" /> Institutional Tenure &amp; IDs
-            </span>
-            <div className="pedigree-box-val">
-              {profile.employment?.joiningDate
-                ? `Joined ${new Date(profile.employment.joiningDate).toLocaleDateString('en-IN', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })}`
-                : 'Joining date not recorded'}
-            </div>
-            <div className="pedigree-box-sub">
-              Emp ID: <strong>{profile.employeeId}</strong>
-              {profile.employment?.biometricId ? ` • Bio: ${profile.employment.biometricId}` : ''}
-            </div>
-          </div>
-
-          {/* Official Coordinates */}
-          <div className="pedigree-box" style={{ gridColumn: '1 / -1' }}>
-            <span className="pedigree-box-label">
-              <i className="bi bi-geo-alt" /> Official Contact &amp; Coordinates
-            </span>
-            <div className="pedigree-box-val" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
-              <span>
-                <i className="bi bi-envelope text-primary" style={{ marginRight: 4 }} />
-                <a href={`mailto:${profile.userId?.email}`} style={{ color: 'var(--color-primary, #2864A5)', textDecoration: 'none' }}>
-                  {profile.userId?.email}
-                </a>
-              </span>
-              {profile.basicInfo?.contactNumber && (
-                <span>
-                  <i className="bi bi-telephone text-primary" style={{ marginRight: 4 }} />
-                  {profile.basicInfo.contactNumber}
-                </span>
-              )}
-              <span>
-                <i className="bi bi-pin-map text-primary" style={{ marginRight: 4 }} />
-                {profile.basicInfo?.communicationAddress || profile.basicInfo?.permanentAddress || 'Campus department office'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. 8-Dimensional University ERP Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: 'var(--space-4, 16px)',
-        }}
-      >
-        {/* Dimension: Teaching & Curriculum */}
-        {FEATURES.TEACHING && (
-          <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-                <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="bi bi-easel text-primary" />
-                  <span>Curriculum &amp; Teaching Allocations</span>
-                </h3>
-                <Badge variant="primary">{activeSubjects.length} Courses</Badge>
-              </div>
-
-              <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-                <div style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-2)' }}>
-                  Active Curriculum &amp; Weekly Slots:{' '}
-                  <strong style={{ color: 'var(--color-text)' }}>
-                    {weeklyTimetableSessions} Scheduled Sessions/wk
-                  </strong>
-                </div>
-
-                {activeSubjects.length === 0 ? (
-                  <EmptyState
-                    compact
-                    icon="bi-easel"
-                    title="No courses allocated for the current term"
-                    reason="No subject allocations have been recorded for this faculty member this term."
-                    nextStep="Course allocations made by the department will appear here."
-                  />
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {activeSubjects.slice(0, 3).map((sub, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          padding: '6px 8px',
-                          background: 'var(--color-bg-secondary)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: 'var(--font-size-xs)',
-                        }}
-                      >
-                        <div>
-                          <strong style={{ color: 'var(--color-text)' }}>{sub.subjectCode}</strong>: {sub.subjectName}
-                        </div>
-                        <Badge variant="neutral">{sub.degreeProgram || 'COURSE'}</Badge>
-                      </div>
-                    ))}
-                    {activeSubjects.length > 3 && (
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', textAlign: 'right' }}>
-                        +{activeSubjects.length - 3} more subjects
-                      </div>
-                    )}
-                  </div>
+    <div className="po">
+      <div className="po-main">
+        {/* About */}
+        <Card icon="bi-person-vcard" title="About" action={<Link onClick={() => setActiveTab('academic')}>Qualifications &amp; experience</Link>}>
+          <dl className="po-facts">
+            <div className="po-fact">
+              <dt>Highest qualification</dt>
+              <dd>
+                {highestQualification
+                  ? `${highestQualification.degree}${highestQualification.specialization ? ` in ${highestQualification.specialization}` : ''}`
+                  : 'Not added yet'}
+                {highestQualification && (
+                  <small>
+                    {highestQualification.institution}
+                    {highestQualification.completionYear ? `, ${highestQualification.completionYear}` : ''}
+                  </small>
                 )}
-              </div>
+              </dd>
             </div>
-
-            <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setActiveTab('teaching')}
-                icon={<i className="bi bi-arrow-right" />}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                Open Teaching &amp; Timetable
-              </Button>
+            <div className="po-fact">
+              <dt>Experience</dt>
+              <dd>
+                {totalExperienceYears > 0 ? fmtYears(totalExperienceYears) : 'Not added yet'}
+                {expParts && <small>{expParts}</small>}
+              </dd>
             </div>
-          </div>
-        )}
-
-        {/* Dimension: Research & IPR Portfolio */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-lightbulb text-warning" />
-                <span>Research &amp; IPR Portfolio</span>
-              </h3>
-              <Badge variant="warning">{totalPatents + totalCopyrights} IPR</Badge>
+            <div className="po-fact">
+              <dt>Appointment</dt>
+              <dd>
+                {profile.designation || '—'}
+                <small>
+                  {[emp?.cadre && emp.cadre !== profile.designation ? `Cadre: ${emp.cadre}` : null,
+                    humanize(emp?.employmentType || 'REGULAR'),
+                    emp?.probationStatus === 'CONFIRMED' ? 'Confirmed' : humanize(emp?.probationStatus)]
+                    .filter(Boolean).join(' · ')}
+                </small>
+              </dd>
             </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
-                Research Thrust Areas:
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: 'var(--space-3)' }}>
+            <div className="po-fact">
+              <dt>Joined</dt>
+              <dd>
+                {joined || 'Not recorded'}
+                <small>
+                  Employee ID {profile.employeeId || '—'}
+                  {emp?.biometricId ? ` · Biometric ${emp.biometricId}` : ''}
+                </small>
+              </dd>
+            </div>
+            <div className="po-fact is-wide">
+              <dt>Research areas</dt>
+              <dd>
                 {researchInterests.length > 0 ? (
-                  researchInterests.slice(0, 4).map((interest, idx) => (
-                    <Badge key={idx} variant="primary">
-                      {interest}
-                    </Badge>
-                  ))
+                  <div className="po-chips">
+                    {researchInterests.map((r, i) => <span key={i} className="po-chip">{r}</span>)}
+                  </div>
                 ) : (
-                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                    No research thrust areas recorded yet.
+                  <small style={{ marginTop: 0 }}>None added yet</small>
+                )}
+              </dd>
+            </div>
+            {address && (
+              <div className="po-fact is-wide">
+                <dt>Address</dt>
+                <dd style={{ fontWeight: 500 }}>{address}</dd>
+              </div>
+            )}
+          </dl>
+        </Card>
+
+        {/* This term */}
+        {FEATURES.TEACHING && (
+          <Card icon="bi-calendar-week" title="This term" bodyless action={<Link onClick={() => setActiveTab('teaching')}>Timetable</Link>}>
+            <div className="po-term">
+              <div>
+                <div className="po-sub">
+                  <span>{plural(activeSubjects.length, 'course')}</span>
+                  <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>
+                    {plural(weeklyTimetableSessions, 'session')} a week
                   </span>
+                </div>
+                {activeSubjects.length === 0 ? (
+                  <p className="po-empty">No courses allocated for this term yet.</p>
+                ) : (
+                  <ul className="po-list">
+                    {activeSubjects.slice(0, 4).map((s, i) => (
+                      <Row key={i} icon="bi-book" title={s.subjectName} meta={s.subjectCode} tag={['', s.degreeProgram || 'Course']} />
+                    ))}
+                    {activeSubjects.length > 4 && <li className="po-muted">+{activeSubjects.length - 4} more</li>}
+                  </ul>
                 )}
               </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', textAlign: 'center' }}>
-                <div style={{ padding: '8px 6px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Patents</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{totalPatents}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-success)', fontWeight: 600 }}>{grantedPatents} Granted</div>
+              <div>
+                <div className="po-sub">
+                  <span>Weekly workload</span>
+                  <Badge variant={workloadStatus.variant}>{workloadStatus.text}</Badge>
                 </div>
-                <div style={{ padding: '8px 6px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Consultancy</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{totalConsultancy}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 600 }}>{formatINR(consultancyRevenue)}</div>
+                <div className="po-figure">
+                  <b>{totalWorkloadHours}</b>
+                  <span>hrs a week · norm {WORKLOAD_NORM}</span>
                 </div>
-                <div style={{ padding: '8px 6px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Copyrights</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{totalCopyrights}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>Registered</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('research')}
-              icon={<i className="bi bi-arrow-right" />}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Explore Research &amp; IPR
-            </Button>
-          </div>
-        </div>
-
-        {/* Dimension: Publications Portfolio */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-journal-bookmark text-info" />
-                <span>Publications Portfolio</span>
-              </h3>
-              <Badge variant="info">{totalPubs} Published</Badge>
-            </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', textAlign: 'center', marginBottom: 'var(--space-3)' }}>
-                <div style={{ padding: '8px 6px', background: 'rgba(59, 130, 246, 0.08)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-info)', fontWeight: 600 }}>Scopus/SCI</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{scopusSciPubs}</div>
-                </div>
-                <div style={{ padding: '8px 6px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Journals</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{journalPubs}</div>
-                </div>
-                <div style={{ padding: '8px 6px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Conferences</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text)' }}>{confPubs}</div>
-                </div>
-              </div>
-
-              {recentPubs.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  {recentPubs.map((pub, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: '6px 8px',
-                        background: 'var(--color-bg-secondary)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: 'var(--font-size-xs)',
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 600,
-                          color: 'var(--color-text)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {pub.title}
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                        {pub.journalOrConference || 'Scholarly Journal'} &bull;{' '}
-                        {pub.academicYear || (pub.publicationDate ? new Date(pub.publicationDate).getFullYear() : '—')}
-                      </div>
-                    </div>
+                <div className="po-stack" role="img" aria-label={`Workload ${totalWorkloadHours} hours against a norm of ${WORKLOAD_NORM}`}>
+                  {parts.filter((x) => x.h > 0).map((x) => (
+                    <span key={x.label} style={{ width: `${(x.h / scale) * 100}%`, background: x.c }} />
                   ))}
+                  <i className="po-stack-norm" style={{ left: `${(WORKLOAD_NORM / scale) * 100}%` }} title={`Norm: ${WORKLOAD_NORM} hrs`} />
                 </div>
-              ) : (
-                <EmptyState
-                  compact
-                  icon="bi-journal-bookmark"
-                  title="No publications recorded"
-                  reason="No publications have been added to this profile yet."
-                  nextStep={isOwner ? 'Add publications from the Publications tab.' : 'Publications added by this faculty member will appear here.'}
-                />
-              )}
-            </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('publications')}
-              icon={<i className="bi bi-arrow-right" />}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              View All Publications
-            </Button>
-          </div>
-        </div>
-
-        {/* Dimension: Sponsored Projects & Grants */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-folder2-open text-primary" />
-                <span>Sponsored Projects &amp; Grants</span>
-              </h3>
-              <Badge variant="primary">{totalFundedProjects} Grants</Badge>
-            </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div
-                style={{
-                  padding: 'var(--space-3)',
-                  background: 'rgba(16, 185, 129, 0.08)',
-                  borderRadius: 'var(--radius-sm)',
-                  borderLeft: '4px solid #2E9461',
-                  marginBottom: 'var(--space-3)',
-                }}
-              >
-                <div style={{ fontSize: '11px', color: '#1E7A4C', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Total Sanctioned Grant Value
-                </div>
-                <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>
-                  {formatINR(totalSanctionedAmt)}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                  {ongoingProjects} Ongoing &bull; {completedProjects} Completed
-                </div>
-              </div>
-
-              {topProject ? (
-                <div
-                  style={{
-                    padding: '8px 10px',
-                    background: 'var(--color-bg-secondary)',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 'var(--font-size-xs)',
-                  }}
-                >
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: 'var(--color-text)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {topProject.title}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                    Agency: <strong>{topProject.fundingAgency}</strong> &bull; Role: <strong>{topProject.role || 'Principal Investigator'}</strong> &bull; {formatINR(topProject.grantAmount)}
-                  </div>
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  icon="bi-folder2-open"
-                  title="No funded research projects recorded"
-                  reason="No sponsored projects or grants have been added to this profile yet."
-                  nextStep={isOwner ? 'Submit a project proposal from the Research tab.' : 'Projects submitted by this faculty member will appear here.'}
-                />
-              )}
-            </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('projects')}
-              icon={<i className="bi bi-arrow-right" />}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Manage Projects &amp; Grants
-            </Button>
-          </div>
-        </div>
-
-        {/* Dimension: Students Mentored & Projects */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-people text-primary" />
-                <span>Students Mentored &amp; Projects</span>
-              </h3>
-              <Badge variant="neutral">{menteesCount} Mentees</Badge>
-            </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
-                <div style={{ padding: '8px 10px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Mentees Assigned</div>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-primary)' }}>{menteesCount}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
-                    {batchesMentored.length > 0 ? batchesMentored.slice(0, 2).join(', ') : 'No batches recorded'}
-                  </div>
-                </div>
-                <div style={{ padding: '8px 10px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Student Projects</div>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-primary)' }}>{guidedProjectsCount}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
-                    {ugProjectsCount} UG &bull; {pgProjectsCount} PG
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
-                Counseling sessions, academic mentoring logs, and capstone student project supervision records.
+                <ul className="po-legend">
+                  {parts.map((x) => (
+                    <li key={x.label}><i style={{ background: x.c }} />{x.label} <b>{x.h}h</b></li>
+                  ))}
+                </ul>
+                <Link onClick={() => setActiveTab('workload')}>Workload details</Link>
               </div>
             </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('students')}
-              icon={<i className="bi bi-arrow-right" />}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Open Mentoring &amp; Projects
-            </Button>
-          </div>
-        </div>
-
-        {/* Dimension: Doctoral Supervision (PhD) */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-mortarboard-fill text-danger" />
-                <span>Doctoral Supervision (PhD)</span>
-              </h3>
-              <Badge variant="neutral">{totalPhdScholars} Scholars</Badge>
-            </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
-                <div style={{ padding: '8px 10px', background: 'rgba(99, 102, 241, 0.08)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: '#4338ca', fontWeight: 600 }}>Ongoing Scholars</div>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text)' }}>{ongoingPhdScholars}</div>
-                </div>
-                <div style={{ padding: '8px 10px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '11px', color: '#1E7A4C', fontWeight: 600 }}>Doctorates Awarded</div>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text)' }}>{completedPhdScholars}</div>
-                </div>
-              </div>
-
-              {profile.phdScholars && profile.phdScholars.length > 0 ? (
-                <div style={{ padding: '8px 10px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--font-size-xs)' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>
-                    {(profile.phdScholars[0] as any).scholarName}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {(profile.phdScholars[0] as any).title || (profile.phdScholars[0] as any).researchTitle}
-                  </div>
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  icon="bi-mortarboard"
-                  title="No PhD scholars under supervision"
-                  reason="No doctoral scholars have been registered under this faculty member yet."
-                  nextStep={isOwner ? 'Register scholars from the PhD tab.' : 'Scholars registered by this supervisor will appear here.'}
-                />
-              )}
-            </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveTab('phd')}
-              icon={<i className="bi bi-arrow-right" />}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Open PhD Directorate Dossier
-            </Button>
-          </div>
-        </div>
-
-        {/* Dimension: Workload & Institutional Norms */}
-        {FEATURES.TEACHING && (
-          <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-                <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="bi bi-clock-history text-primary" />
-                  <span>Current Workload &amp; Norms</span>
-                </h3>
-                <Badge variant={workloadStatus.variant}>{workloadStatus.text}</Badge>
-              </div>
-
-              <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
-                  <span style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--color-primary)' }}>
-                    {totalWorkloadHours}
-                  </span>
-                  <span style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
-                    hours / week (Institutional Norm: 16 hrs)
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px', textAlign: 'center' }}>
-                  <div style={{ padding: '6px 4px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)' }}>Theory</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{workloadTheory}h</div>
-                  </div>
-                  <div style={{ padding: '6px 4px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)' }}>Lab</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{workloadLab}h</div>
-                  </div>
-                  <div style={{ padding: '6px 4px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)' }}>Project</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{workloadProject}h</div>
-                  </div>
-                  <div style={{ padding: '6px 4px', background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)' }}>Admin</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{workloadAdmin}h</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setActiveTab('workload')}
-                icon={<i className="bi bi-arrow-right" />}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                Analyze Workload Balance
-              </Button>
-            </div>
-          </div>
+          </Card>
         )}
 
-        {/* Dimension: Institutional Verification & Certification Status */}
-        <div className="card-custom" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-              <h3 className="card-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-shield-check text-success" />
-                <span>Institutional Verification Status</span>
-              </h3>
-              <RecordStatusBadge status={profile.verificationStatus} />
+        {/* Latest records */}
+        <Card icon="bi-collection" title="Latest records">
+          <div className="po-group">
+            <div className="po-sub">
+              <span>Publications</span>
+              <Link onClick={() => setActiveTab('publications')}>All {totalPubs}</Link>
             </div>
-
-            <div style={{ marginBottom: 'var(--space-3)', fontSize: 'var(--font-size-sm)' }}>
-              <div style={{ marginBottom: 'var(--space-2)' }}>
-                <span className="text-secondary" style={{ fontSize: 'var(--font-size-xs)' }}>Master Profile Status: </span>
-                <strong style={{ fontSize: 'var(--font-size-xs)', color: profile.verificationStatus === 'VERIFIED' ? '#047857' : '#b45309' }}>
-                  {profile.verificationStatus === 'VERIFIED'
-                    ? 'Institutional certified'
-                    : profile.verificationStatus === 'REJECTED'
-                    ? 'Corrections requested'
-                    : 'Under institutional review'}
-                </strong>
-              </div>
-
-              <div
-                style={{
-                  padding: 'var(--space-2) var(--space-3)',
-                  background: totalPendingVerification > 0 ? 'rgba(245, 158, 11, 0.08)' : 'rgba(16, 185, 129, 0.08)',
-                  borderRadius: 'var(--radius-sm)',
-                  borderLeft: `4px solid ${totalPendingVerification > 0 ? '#f59e0b' : '#10b981'}`,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    color: totalPendingVerification > 0 ? '#b45309' : '#047857',
-                  }}
-                >
-                  {totalPendingVerification > 0
-                    ? `${totalPendingVerification} Record(s) Pending Institutional Review`
-                    : 'All Records Certified & Up to Date'}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                  {totalPendingVerification > 0
-                    ? `${pendingQuals} quals, ${pendingExp} experiences, ${pendingPubs} publications awaiting approval.`
-                    : 'No pending approvals across qualifications, experience, and research.'}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
-            {isLeadership ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setActiveTab('review_queue')}
-                icon={<i className="bi bi-check2-square" />}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                Open Leadership Review Queue ({pendingReviewCount})
-              </Button>
+            {recentPubs.length > 0 ? (
+              <ul className="po-list">
+                {recentPubs.map((pub, i) => (
+                  <Row
+                    key={i}
+                    icon={pub.publicationType === 'CONFERENCE' ? 'bi-megaphone' : 'bi-journal-text'}
+                    title={pub.title}
+                    meta={[pub.journalOrConference, pub.publicationDate ? new Date(pub.publicationDate).getFullYear() : pub.academicYear]
+                      .filter(Boolean).join(' · ')}
+                    tag={recordTone((pub as any).verificationStatus)}
+                  />
+                ))}
+              </ul>
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setActiveTab('academic')}
-                icon={<i className="bi bi-arrow-right" />}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                Review Document Records
-              </Button>
+              <p className="po-empty">No publications yet.{isOwner ? ' Add one from the Publications tab.' : ''}</p>
             )}
           </div>
-        </div>
+
+          <div className="po-group">
+            <div className="po-sub">
+              <span>Funded projects</span>
+              <Link onClick={() => setActiveTab('projects')}>All {proj.total}</Link>
+            </div>
+            {topProject ? (
+              <ul className="po-list">
+                <Row
+                  icon="bi-cash-stack"
+                  title={topProject.title}
+                  meta={[
+                    topProject.fundingAgency,
+                    projectRole(topProject, profile),
+                    (topProject as any).sanctionedAmount
+                      ? `${formatINR((topProject as any).sanctionedAmount)} sanctioned`
+                      : (topProject as any).requestedAmount
+                      ? `${formatINR((topProject as any).requestedAmount)} requested`
+                      : topProject.grantAmount ? formatINR(topProject.grantAmount) : null,
+                  ].filter(Boolean).join(' · ')}
+                  tag={fundingTone(topProject.status)}
+                />
+              </ul>
+            ) : (
+              <p className="po-empty">No funded projects yet.{isOwner ? ' Submit a proposal from the Projects tab.' : ''}</p>
+            )}
+          </div>
+
+          <div className="po-group">
+            <div className="po-sub">
+              <span>PhD scholars</span>
+              <Link onClick={() => setActiveTab('phd')}>All {totalPhdScholars}</Link>
+            </div>
+            {scholars.length > 0 ? (
+              <ul className="po-list">
+                {scholars.slice(0, 2).map((s, i) => (
+                  <Row
+                    key={i}
+                    icon="bi-mortarboard"
+                    title={s.scholarName || 'Scholar'}
+                    meta={s.title || s.researchTitle || 'Research title not added'}
+                    tag={s.stage === 'COMPLETED' || s.status === 'AWARDED' ? ['ok', 'Awarded'] : ['info', humanize(s.stage || s.status) || 'Ongoing']}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="po-empty">No PhD scholars registered yet.</p>
+            )}
+          </div>
+
+          <div className="po-group">
+            <div className="po-sub">
+              <span>Student projects</span>
+              <Link onClick={() => setActiveTab('students')}>All {sp.total}</Link>
+            </div>
+            {studentProjects.length > 0 ? (
+              <ul className="po-list">
+                {studentProjects.slice(0, 2).map((s, i) => (
+                  <Row
+                    key={i}
+                    icon="bi-kanban"
+                    title={s.projectTitle || s.title || 'Project'}
+                    meta={[humanize(s.projectType), s.batch && `Batch ${s.batch}`, s.industryCollaboration].filter(Boolean).join(' · ')}
+                    tag={studentProjectTone(s.status)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="po-empty">No student projects guided yet.</p>
+            )}
+          </div>
+        </Card>
       </div>
+
+      <aside className="po-side" aria-label="Status and figures">
+        {/* Verification */}
+        <section className={`po-card po-verify${tone}`}>
+          <header className="po-card-head">
+            <h3><i className="bi bi-shield-check" aria-hidden="true" />Verification</h3>
+            <RecordStatusBadge status={status} />
+          </header>
+          <div className="po-card-body">
+            <div className="po-verify-state">
+              <span className="po-verify-icon" aria-hidden="true">
+                <i className={`bi ${tone === '' ? 'bi-patch-check-fill' : tone === ' is-rejected' ? 'bi-exclamation-octagon' : 'bi-hourglass-split'}`} />
+              </span>
+              <div>
+                <strong>{headline}</strong>
+                <small>{subline}</small>
+              </div>
+            </div>
+            {totalPendingVerification > 0 && (
+              <ul className="po-kv">
+                {pendingQuals > 0 && <KV label="Qualifications" value={pendingQuals} flag />}
+                {pendingExp > 0 && <KV label="Experience" value={pendingExp} flag />}
+                {pendingPubs > 0 && <KV label="Publications" value={pendingPubs} flag />}
+              </ul>
+            )}
+            {isLeadership ? (
+              <button type="button" className="po-btn po-btn-primary" onClick={() => setActiveTab('review_queue')}>
+                <i className="bi bi-check2-square" aria-hidden="true" /> Open review queue ({pendingReviewCount})
+              </button>
+            ) : (
+              <button type="button" className="po-btn" onClick={() => setActiveTab(pendingPubs > 0 && pendingQuals + pendingExp === 0 ? 'publications' : 'academic')}>
+                Review my records <i className="bi bi-arrow-right" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Research figures */}
+        <Card icon="bi-graph-up" title="Research" action={<Link onClick={() => setActiveTab('research')}>Details</Link>}>
+          <ul className="po-kv">
+            <KV label="Publications" note={`${journalPubs} journal · ${confPubs} conference`} value={totalPubs} />
+            <KV label="Scopus / SCI indexed" value={scopusSciPubs} />
+            <KV label="Funding sanctioned" note={sanctionedNote} value={proj.sanctioned > 0 ? formatINR(proj.sanctioned) : '—'} />
+            <KV label="Patents" note={totalPatents > 0 ? `${grantedPatents} granted` : undefined} value={totalPatents} />
+            <KV label="Copyrights" value={totalCopyrights} />
+            <KV label="Consultancy" note={totalConsultancy > 0 ? `${formatINR(consultancyRevenue)} earned` : undefined} value={totalConsultancy} />
+          </ul>
+        </Card>
+
+        {/* Students figures */}
+        <Card icon="bi-people" title="Students" action={<Link onClick={() => setActiveTab('students')}>Details</Link>}>
+          <ul className="po-kv">
+            <KV label="Mentees" note={batchesMentored.length ? `Batches ${batchesMentored.join(', ')}` : undefined} value={menteesCount} />
+            <KV
+              label="Student projects"
+              note={sp.total > 0 ? [sp.ongoing && `${sp.ongoing} ongoing`, sp.submitted && `${sp.submitted} submitted`, sp.completed && `${sp.completed} completed`].filter(Boolean).join(' · ') : undefined}
+              value={sp.total}
+            />
+            <KV
+              label="PhD scholars"
+              note={totalPhdScholars > 0 ? `${ongoingPhdScholars} ongoing · ${completedPhdScholars} awarded` : undefined}
+              value={totalPhdScholars}
+            />
+          </ul>
+        </Card>
+      </aside>
     </div>
   );
 };

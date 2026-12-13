@@ -332,9 +332,10 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
       } else {
         saved = await publicationService.createPublication(payload);
       }
+      const sharedRecord = saved.sharedRecord;
 
       if (submitForVerification && saved._id) {
-        saved = await publicationService.submitPublication(saved._id);
+        saved = { ...(await publicationService.submitPublication(saved._id)), sharedRecord };
       }
 
       onSuccess(saved);
@@ -467,7 +468,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Select
               label="Publication Type"
               required
@@ -514,7 +515,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             2. Indexing, Quartile & Timeline
           </legend>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }} className="mt-2">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }} className="mt-2">
             <Select
               label="Indexing Category"
               required
@@ -548,7 +549,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }} className="mt-2">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }} className="mt-2">
             <Input
               label="Impact Factor"
               type="number"
@@ -597,7 +598,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             3. Authorship & Affiliation
           </legend>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }} className="mt-2">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }} className="mt-2">
             <Select
               label="Your Author Position"
               options={AUTHOR_POSITION_OPTIONS}
@@ -665,7 +666,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             4. Volume, Identifiers & Digital Access
           </legend>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }} className="mt-2">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-3)' }} className="mt-2">
             <Input
               label="Volume"
               placeholder="e.g. 14"
@@ -692,7 +693,7 @@ export const PublicationModal: React.FC<PublicationModalProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }} className="mt-2">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 'var(--space-3)' }} className="mt-2">
             <Input
               label="DOI"
               placeholder="e.g. 10.1109/TSG.2023.123456"

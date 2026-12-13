@@ -6,6 +6,42 @@ import { AppError } from '../utils/AppError.js';
 import { DocumentType, AccessLevel } from '../types/document.js';
 
 export class DocumentController {
+  /** POST /documents/:id/versions: upload a new version of a document */
+  async addVersion(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw AppError.unauthorized('Authentication required.');
+      if (!req.file) throw AppError.badRequest('No document file was uploaded.');
+      const out = await documentService.addVersion(
+        req.user,
+        String(req.params.id),
+        { buffer: req.file.buffer, originalname: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size },
+        typeof req.body?.note === 'string' ? req.body.note.slice(0, 300) : undefined,
+        { ipAddress: req.ip || req.socket.remoteAddress, userAgent: req.get('user-agent') }
+      );
+      sendSuccess(res, out, `Version ${out.document.version} saved.`, 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async versions(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw AppError.unauthorized('Authentication required.');
+      sendSuccess(res, await documentService.versions(req.user, String(req.params.id)), 'Versions');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async usage(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw AppError.unauthorized('Authentication required.');
+      sendSuccess(res, await documentService.usage(req.user, String(req.params.id)), 'Records using this document');
+    } catch (err) {
+      next(err);
+    }
+  }
+
   /**
    * POST /api/v1/documents/upload
    * Securely upload and register a document.

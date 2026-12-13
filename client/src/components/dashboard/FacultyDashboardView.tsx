@@ -65,11 +65,6 @@ const LEAVE_LABELS: Record<string, string> = {
 const linkForType = (type: string) =>
   /patent/i.test(type) ? `${ROUTES.IPR_CONSULTANCY}?tab=PATENTS` : /project/i.test(type) ? ROUTES.PROJECTS : ROUTES.PUBLICATIONS;
 
-/**
- * Faculty dashboard, in the order people use it: who I am, how my academic work stands, what needs
- * my attention, what I can do, the trends, and where my submissions are. Every figure comes from
- * the signed-in faculty member's own records (server-computed); nothing is filled in when missing.
- */
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Appraisal workflow status in plain words */
@@ -88,149 +83,145 @@ const appraisalLabel = (status: string) =>
               ? 'In review'
               : 'Submitted';
 
+/** An in-page anchor (#…) or an app route, styled the same */
+const TileLink: React.FC<{ to: string; className: string; children: React.ReactNode }> = ({ to, className, children }) =>
+  to.startsWith('#') ? (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+
+type SnapshotTile = { key: string; icon: string; label: string; value: number | string; unit?: string; note: string; to: string; tone?: string; text?: boolean };
+type RecordRow = { key: string; label: string; value: number | string; note: string; to: string };
+
+/**
+ * Faculty dashboard, in the order people use it: who I am, the figures checked every day, what needs
+ * my attention and where my submissions stand (beside shortcuts and leave), the trends, and the rest
+ * of my academic record grouped by kind of work. Every figure comes from the signed-in faculty
+ * member's own records (server-computed); nothing is filled in when missing.
+ */
 export const FacultyDashboardView: React.FC<FacultyDashboardViewProps> = ({ data }) => {
   const inst = useInstitution();
-  const [moreMetrics, setMoreMetrics] = useState(true);
   const [allTasks, setAllTasks] = useState(false);
   const p = data.profile;
   const m = data.metrics;
   const tasks = data.attentionItems ?? [];
   const shownTasks = allTasks ? tasks : tasks.slice(0, 3);
   const visible = (to: string) => !isHiddenPath(to, inst.enabledModules);
+  const charts = data.charts;
+  const returned = m?.verification.returned ?? 0;
 
   // Leave: casual leave as the headline figure (adding long leave types like maternity would mislead)
   const balances = data.leaveStatus.balances;
   const leaveMain = balances.find((b) => /^casual/i.test(b.type)) ?? balances[0];
   const leaveOthers = balances.filter((b) => b !== leaveMain && /^(earned|sick)/i.test(b.type));
 
-  // Overview: three primary metrics, then the rest of the faculty member's own records
-  const extras = [
-    m && visible(ROUTES.PROJECTS) && {
-      key: 'projects',
-      label: 'Research projects',
-      value: m.projects.total,
-      note: `${m.projects.verifiedFunded} funded and verified`,
-      to: ROUTES.PROJECTS,
-      link: 'View projects',
-    },
-    m && visible(ROUTES.PHD_SCHOLARS) && {
-      key: 'phd',
-      label: 'PhD scholars',
-      value: m.phdScholars.total,
-      note: `${m.phdScholars.active} currently in progress`,
-      to: ROUTES.PHD_SCHOLARS,
-      link: 'View scholars',
-    },
-    m?.patents && visible(ROUTES.IPR_CONSULTANCY) && {
-      key: 'patents',
-      label: 'Patents',
-      value: m.patents.total,
-      note: `${m.patents.granted} granted`,
-      to: ROUTES.IPR_CONSULTANCY,
-      link: 'View IPR',
-    },
-    m?.consultancy && visible(ROUTES.IPR_CONSULTANCY) && {
-      key: 'consultancy',
-      label: 'Consultancy',
-      value: m.consultancy.total,
-      note: `${m.consultancy.ongoing} ongoing`,
-      to: ROUTES.IPR_CONSULTANCY,
-      link: 'View consultancy',
-    },
-    m?.copyrights && visible(ROUTES.IPR_CONSULTANCY) && {
-      key: 'copyrights',
-      label: 'Copyrights',
-      value: m.copyrights.total,
-      note: 'Registered and filed works',
-      to: ROUTES.IPR_CONSULTANCY,
-      link: 'View IPR',
-    },
-    m?.activities && visible(ROUTES.ACTIVITIES) && {
-      key: 'activities',
-      label: 'Academic activities',
-      value: m.activities.total,
-      note: `${m.activities.verified} verified · FDPs, workshops, talks`,
-      to: ROUTES.ACTIVITIES,
-      link: 'View activities',
-    },
-    m?.courses && visible(ROUTES.COURSES) && {
-      key: 'courses',
-      label: 'Courses & certifications',
-      value: m.courses.total,
-      note: `${m.courses.verified} verified`,
-      to: ROUTES.COURSES,
-      link: 'View courses',
-    },
-    m?.achievements && visible(ROUTES.ACHIEVEMENTS) && {
-      key: 'achievements',
-      label: 'Achievements',
-      value: m.achievements.total,
-      note: `${m.achievements.verified} verified`,
-      to: ROUTES.ACHIEVEMENTS,
-      link: 'View achievements',
-    },
-    m?.studentProjects && visible(ROUTES.STUDENT_PROJECTS) && {
-      key: 'student-projects',
-      label: 'Student projects guided',
-      value: m.studentProjects.guided,
-      note: 'Projects where you are the guide',
-      to: ROUTES.STUDENT_PROJECTS,
-      link: 'View student projects',
-    },
-    m?.thisYear && {
-      key: 'this-year',
-      label: `Added in ${m.thisYear.academicYear}`,
-      value: m.thisYear.publications,
-      note: `publication${m.thisYear.publications === 1 ? '' : 's'} · ${m.thisYear.activities} activit${m.thisYear.activities === 1 ? 'y' : 'ies'} this academic year`,
+  // Snapshot: the handful of figures checked every day, each opening its own page
+  const attendance =
+    charts && charts.attendanceRate90d !== null
+      ? { value: `${charts.attendanceRate90d}%`, note: 'Last 90 days' }
+      : data.attendance.totalMarked > 0
+        ? { value: `${data.attendance.percentage}%`, note: `This month · ${data.attendance.presentDays} of ${data.attendance.totalMarked} days` }
+        : { value: '—', note: 'No attendance marked yet' };
+  const snapshot = [
+    {
+      key: 'publications',
+      icon: 'bi-journal-text',
+      label: 'Publications',
+      value: m ? m.publications.total : '—',
+      note: m ? `${m.publications.verified} verified · ${m.publications.indexed} indexed` : 'Could not be loaded',
       to: ROUTES.PUBLICATIONS,
-      link: 'View publications',
     },
-    m && {
-      key: 'returned',
-      label: 'Returned for correction',
-      value: m.verification.returned,
-      note: m.verification.returned > 0 ? 'Sent back by your HOD to fix and resubmit' : 'Nothing waiting for correction',
+    {
+      key: 'review',
+      icon: 'bi-hourglass-split',
+      label: 'Awaiting review',
+      value: m ? m.verification.awaiting : '—',
+      note: returned > 0 ? `${returned} returned for correction` : 'With your HOD for review',
       to: '#fx-submissions',
-      link: 'Open verification queue',
+      tone: returned > 0 ? 'warn' : '',
+    },
+    FEATURES.TEACHING && {
+      key: 'workload',
+      icon: 'bi-easel',
+      label: 'Teaching workload',
+      value: data.workloadSummary.totalHours,
+      unit: 'hrs/week',
+      note: `${data.workloadSummary.subjectsCount} course section${data.workloadSummary.subjectsCount === 1 ? '' : 's'}`,
+      to: ROUTES.WORKLOAD,
     },
     visible(ROUTES.ATTENDANCE) && {
       key: 'attendance',
-      label: 'Attendance this month',
-      value: data.attendance.totalMarked > 0 ? `${data.attendance.percentage}%` : '—',
-      note:
-        data.attendance.totalMarked > 0
-          ? `${data.attendance.presentDays} present · ${data.attendance.absentDays} absent of ${data.attendance.totalMarked} marked`
-          : 'No attendance marked this month',
+      icon: 'bi-calendar-check',
+      label: 'Attendance',
+      value: attendance.value,
+      note: attendance.note,
       to: ROUTES.ATTENDANCE,
-      link: 'View attendance',
     },
     visible(ROUTES.LEAVES) && {
       key: 'leave',
+      icon: 'bi-calendar2-range',
       label: leaveMain ? `${titleCase(leaveMain.type)} left` : 'Leave balance',
       value: leaveMain ? leaveMain.remaining : '—',
-      note: leaveMain
-        ? leaveOthers.map((b) => `${titleCase(b.type)} ${b.remaining}`).join(' · ') || 'days remaining this year'
-        : 'No leave balance set up for this year',
+      note: leaveMain ? leaveOthers.map((b) => `${titleCase(b.type)} ${b.remaining}`).join(' · ') || 'days this year' : 'Not set up for this year',
       to: ROUTES.LEAVES,
-      link: 'Apply or view leave',
     },
     visible(ROUTES.APPRAISALS) && {
       key: 'appraisal',
+      icon: 'bi-award',
       label: 'Self-appraisal',
       value: data.appraisalStatus.hasActiveCycle ? appraisalLabel(data.appraisalStatus.status) : '—',
       note: data.appraisalStatus.hasActiveCycle ? data.appraisalStatus.cycleTitle : 'No appraisal cycle is open',
       to: ROUTES.APPRAISALS,
-      link: 'Open appraisal',
+      text: true,
     },
-    FEATURES.TEACHING && {
-      key: 'workload',
-      label: 'Teaching workload',
-      value: data.workloadSummary.totalHours,
-      note: `hrs/week · ${data.workloadSummary.subjectsCount} course section(s)`,
-      to: ROUTES.WORKLOAD,
-      link: 'View workload',
+  ].filter(Boolean) as SnapshotTile[];
+
+  // Academic record: everything else the faculty member owns, grouped by kind of work
+  const recordGroups = [
+    {
+      id: 'research',
+      title: 'Research & IPR',
+      icon: 'bi-lightbulb',
+      rows: [
+        m && visible(ROUTES.PROJECTS) && { key: 'projects', label: 'Research projects', value: m.projects.total, note: `${m.projects.verifiedFunded} funded and verified`, to: ROUTES.PROJECTS },
+        m?.patents && visible(ROUTES.IPR_CONSULTANCY) && { key: 'patents', label: 'Patents', value: m.patents.total, note: `${m.patents.granted} granted`, to: `${ROUTES.IPR_CONSULTANCY}?tab=PATENTS` },
+        m?.copyrights && visible(ROUTES.IPR_CONSULTANCY) && { key: 'copyrights', label: 'Copyrights', value: m.copyrights.total, note: 'Registered and filed works', to: `${ROUTES.IPR_CONSULTANCY}?tab=COPYRIGHTS` },
+        m?.consultancy && visible(ROUTES.IPR_CONSULTANCY) && { key: 'consultancy', label: 'Consultancy', value: m.consultancy.total, note: `${m.consultancy.ongoing} ongoing`, to: `${ROUTES.IPR_CONSULTANCY}?tab=CONSULTANCY` },
+        m?.thisYear && {
+          key: 'this-year',
+          label: `Added in ${m.thisYear.academicYear}`,
+          value: m.thisYear.publications,
+          note: `publication${m.thisYear.publications === 1 ? '' : 's'} · ${m.thisYear.activities} activit${m.thisYear.activities === 1 ? 'y' : 'ies'}`,
+          to: ROUTES.PUBLICATIONS,
+        },
+      ].filter(Boolean) as RecordRow[],
     },
-  ].filter(Boolean) as Array<{ key: string; label: string; value: number | string; note: string; to: string; link: string }>;
+    {
+      id: 'students',
+      title: 'Students & supervision',
+      icon: 'bi-people',
+      rows: [
+        m && visible(ROUTES.MENTORING) && { key: 'mentoring', label: 'Students mentored', value: m.mentoring.students, note: `${m.mentoring.batches} active batch${m.mentoring.batches === 1 ? '' : 'es'}`, to: ROUTES.MENTORING },
+        m?.studentProjects && visible(ROUTES.STUDENT_PROJECTS) && { key: 'student-projects', label: 'Student projects guided', value: m.studentProjects.guided, note: 'Projects where you are the guide', to: ROUTES.STUDENT_PROJECTS },
+        m && visible(ROUTES.PHD_SCHOLARS) && { key: 'phd', label: 'PhD scholars', value: m.phdScholars.total, note: `${m.phdScholars.active} currently in progress`, to: ROUTES.PHD_SCHOLARS },
+      ].filter(Boolean) as RecordRow[],
+    },
+    {
+      id: 'growth',
+      title: 'Professional development',
+      icon: 'bi-patch-check',
+      rows: [
+        m?.activities && visible(ROUTES.ACTIVITIES) && { key: 'activities', label: 'Academic activities', value: m.activities.total, note: `${m.activities.verified} verified · FDPs, workshops, talks`, to: ROUTES.ACTIVITIES },
+        m?.courses && visible(ROUTES.COURSES) && { key: 'courses', label: 'Courses & certifications', value: m.courses.total, note: `${m.courses.verified} verified`, to: ROUTES.COURSES },
+        m?.achievements && visible(ROUTES.ACHIEVEMENTS) && { key: 'achievements', label: 'Achievements', value: m.achievements.total, note: `${m.achievements.verified} verified`, to: ROUTES.ACHIEVEMENTS },
+      ].filter(Boolean) as RecordRow[],
+    },
+  ].filter((g) => g.rows.length > 0);
 
   // Submissions: pending items and recent research, one row per record
   const seen = new Set<string>();
@@ -239,24 +230,20 @@ export const FacultyDashboardView: React.FC<FacultyDashboardViewProps> = ({ data
     ...data.recentResearchActivity.map((r) => ({ id: r.id, title: r.title, type: r.type, date: r.date, status: r.status, link: linkForType(r.type) })),
   ].filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)));
 
-  const charts = data.charts;
   const activityTotal = charts ? charts.activityMix.reduce((n, a) => n + a.value, 0) : 0;
   const activityMax = charts ? Math.max(1, ...charts.activityMix.map((a) => a.value)) : 1;
   const appraisalTask = tasks.find((t) => t.kind === 'APPRAISAL');
 
   return (
     <div className="fx">
-      {/* A — identity */}
+      {/* 1 — who I am */}
       <section className="fx-card fx-identity" aria-label="Your profile">
         <div className="fx-identity-main">
           <div className="fx-avatar" aria-hidden="true">{initials(p?.name || data.facultyName)}</div>
-          <div>
+          <div className="fx-identity-text">
             <h1>{p?.name || data.facultyName}</h1>
             <p className="fx-identity-line">{[p?.designation || data.designation, p?.department || data.department].filter(Boolean).join(' · ')}</p>
-            <p className="fx-identity-line">
-              {[p?.employeeId ? `Employee ID ${p.employeeId}` : '', p?.email].filter(Boolean).join(' · ')}
-              {inst.name ? ` · ${inst.name}` : ''}
-            </p>
+            <p className="fx-identity-line fx-identity-meta">{[p?.employeeId ? `Employee ID ${p.employeeId}` : '', p?.email, inst.name].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
         <div className="fx-identity-actions">
@@ -267,16 +254,167 @@ export const FacultyDashboardView: React.FC<FacultyDashboardViewProps> = ({ data
         </div>
       </section>
 
-      {/* B — quick actions (Common tasks and shortcuts) */}
-      <QuickActions appraisalLabel={appraisalTask?.actionText} />
+      {/* 2 — snapshot: the figures checked every day */}
+      <section aria-label="Snapshot" className="fx-snapshot">
+        {snapshot.map((s) => (
+          <TileLink key={s.key} to={s.to} className={`fx-tile ${s.tone ? `is-${s.tone}` : ''}`}>
+            <span className="fx-tile-label">
+              <i className={`bi ${s.icon}`} aria-hidden="true" /> {s.label}
+            </span>
+            <span className={`fx-tile-value ${s.text ? 'is-text' : ''}`}>
+              {s.value}
+              {s.unit && <small> {s.unit}</small>}
+            </span>
+            <span className="fx-tile-note" title={s.note}>{s.note}</span>
+          </TileLink>
+        ))}
+      </section>
 
-      {/* C — at a glance: My publications, Academic activities, Leave & attendance */}
-      <section aria-label="At a glance" className="fx-glance">
+      {/* 3 — work area: what needs me and my submissions; shortcuts and leave beside them */}
+      <div className="fx-main">
+        <div className="fx-col fx-col-main">
+          <section className={`fx-card fx-attention ${tasks.length === 0 ? 'is-clear' : ''}`} aria-labelledby="fx-attention">
+            <div className="fx-card-head">
+              <div>
+                <h2 id="fx-attention" className="fx-h2">Needs your attention</h2>
+                <p className="fx-sub">{tasks.length === 0 ? 'Nothing is waiting on you.' : `${tasks.length} pending task${tasks.length === 1 ? '' : 's'}, most urgent first.`}</p>
+              </div>
+              {tasks.length > 3 && (
+                <button type="button" className="fx-link-btn" onClick={() => setAllTasks((v) => !v)}>
+                  {allTasks ? 'Show fewer' : `View all tasks (${tasks.length})`}
+                </button>
+              )}
+            </div>
+            {tasks.length === 0 ? (
+              <p className="fx-clear">
+                <i className="bi bi-check2-circle" aria-hidden="true" /> You&apos;re all caught up.
+              </p>
+            ) : (
+              <ul className="fx-attention-list">
+                {shownTasks.map((t) => (
+                  <li key={t.id} className="fx-attention-item">
+                    <div>
+                      <h3>{t.title}</h3>
+                      <p>{t.detail}</p>
+                      <div className="fx-attention-meta">
+                        {t.dueDate && <span>Due {fmtDate(t.dueDate)}</span>}
+                        <span>Status: {t.status}</span>
+                        <span className={`fx-badge ${t.urgency === 'OVERDUE' ? 'bad' : t.urgency === 'DUE_SOON' ? 'warn' : 'info'}`}>
+                          {t.urgency === 'OVERDUE' ? 'Overdue' : t.urgency === 'DUE_SOON' ? 'Due soon' : 'Action required'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="fx-attention-actions">
+                      {t.secondary && (
+                        <Link to={t.secondary.link} className="fx-link">
+                          {t.secondary.label}
+                        </Link>
+                      )}
+                      <Link to={t.link} className="fx-btn fx-btn-primary">
+                        {t.actionText}
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section id="fx-submissions" className="fx-card fx-submissions" aria-labelledby="fx-subs">
+            <div className="fx-card-head">
+              <div>
+                <h2 id="fx-subs" className="fx-h2">My submissions &amp; verification</h2>
+                <p className="fx-sub">Where each record stands. Reviews are done by your HOD.</p>
+              </div>
+              <div className="fx-shortcuts">
+                <Link to={ROUTES.PUBLICATIONS} className="fx-link">Publications</Link>
+                {visible(ROUTES.PROJECTS) && <Link to={ROUTES.PROJECTS} className="fx-link">Projects</Link>}
+                {visible(ROUTES.FUNDING) && <Link to={ROUTES.FUNDING} className="fx-link">Funding</Link>}
+              </div>
+            </div>
+            {submissions.length === 0 ? (
+              <p className="fx-empty">No submissions yet. Records you add appear here with their review status.</p>
+            ) : (
+              <div className="fx-table-wrap">
+                <table className="fx-table">
+                  <thead>
+                    <tr>
+                      <th>Submission</th>
+                      <th>Type</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th aria-label="Open" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {submissions.map((s) => (
+                      <tr key={s.id}>
+                        <td className="title">{s.title}</td>
+                        <td>{s.type}</td>
+                        <td className="date">{fmtDate(typeof s.date === 'string' ? s.date : String(s.date))}</td>
+                        <td>
+                          <StatusBadge status={s.status} />
+                        </td>
+                        <td>
+                          <Link to={s.link} className="fx-link">Open</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="fx-col fx-col-side">
+          <QuickActions appraisalLabel={appraisalTask?.actionText} compact />
+
+          <section className="fx-card fx-leave" aria-labelledby="fx-leave-title">
+            <div className="fx-card-head">
+              <div>
+                <h2 id="fx-leave-title" className="fx-h2">Leave balance</h2>
+                <p className="fx-sub">Days left this year, by leave type.</p>
+              </div>
+            </div>
+            {!charts ? (
+              <p className="fx-empty">These figures could not be loaded.</p>
+            ) : charts.leaveBalance.length === 0 ? (
+              <p className="fx-empty">No leave balance has been set up for you this year.</p>
+            ) : (
+              <ul className="fx-rows">
+                {charts.leaveBalance.map((b) => (
+                  <li key={b.type} className="fx-row">
+                    <span>{LEAVE_LABELS[b.type] ?? words(b.type)}</span>
+                    <strong>
+                      {b.remaining} of {b.total} left
+                    </strong>
+                    <span className="fx-row-bar" aria-hidden="true">
+                      <span style={{ width: `${b.total ? (b.remaining / b.total) * 100 : 0}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {visible(ROUTES.LEAVES) && (
+              <div className="fx-card-foot">
+                <Link to={`${ROUTES.LEAVES}?new=leave`} className="fx-btn fx-btn-primary">
+                  <i className="bi bi-calendar2-plus" aria-hidden="true" /> Apply leave
+                </Link>
+                <Link to={ROUTES.LEAVES} className="fx-link">Applications &amp; history</Link>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* 4 — trends */}
+      <section aria-label="Trends" className="fx-trends">
         <div className="fx-card">
           <div className="fx-card-head">
             <div>
-              <h2 className="fx-h2">My publications</h2>
-              <p className="fx-sub">Verified publications across last 5 academic years.</p>
+              <h2 className="fx-h2">Publications by year</h2>
+              <p className="fx-sub">Verified publications across the last 5 academic years.</p>
             </div>
             {m && (
               <span className="fx-badge ok" title="Verified publications">
@@ -294,221 +432,78 @@ export const FacultyDashboardView: React.FC<FacultyDashboardViewProps> = ({ data
               )}
             </>
           )}
-          <Link to={ROUTES.PUBLICATIONS} className="fx-link" style={{ marginTop: 'auto', paddingTop: 10 }}>View publications</Link>
+          <div className="fx-card-foot">
+            <Link to={ROUTES.PUBLICATIONS} className="fx-link">View publications</Link>
+          </div>
         </div>
 
         <div className="fx-card">
           <div className="fx-card-head">
             <div>
               <h2 className="fx-h2">Academic activities</h2>
-              <p className="fx-sub">FDPs, workshops, seminars, conferences and other recorded activities.</p>
+              <p className="fx-sub">FDPs, workshops, seminars, conferences and more, by type.</p>
             </div>
-            {charts && charts.activityMix.length > 0 && (
-              <span className="fx-badge info">
-                {activityTotal} total
-              </span>
-            )}
+            {charts && charts.activityMix.length > 0 && <span className="fx-badge info">{activityTotal} total</span>}
           </div>
           {!charts ? (
             <p className="fx-empty">These figures could not be loaded.</p>
           ) : charts.activityMix.length === 0 ? (
             <p className="fx-empty">No activities recorded yet.</p>
           ) : (
-            <>
-              <div className="fx-total">{activityTotal}<span className="fx-sub"> total recorded</span></div>
-              <ul className="fx-rows">
-                {charts.activityMix.map((a) => (
-                  <li key={a.name} className="fx-row">
-                    <span>{ACTIVITY_LABELS[a.name] ?? words(a.name)}</span>
-                    <strong>{a.value}</strong>
-                    <span className="fx-row-bar" aria-hidden="true">
-                      <span style={{ width: `${(a.value / activityMax) * 100}%` }} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <Link to={ROUTES.ACTIVITIES} className="fx-link" style={{ marginTop: 'auto', paddingTop: 10 }}>View my activities</Link>
-        </div>
-
-        <div className="fx-card">
-          <div className="fx-card-head">
-            <div>
-              <h2 className="fx-h2">Leave &amp; attendance</h2>
-              <p className="fx-sub">Quota utilization and 90-day attendance.</p>
-            </div>
-            {charts && charts.attendanceRate90d !== null && (
-              <span className="fx-badge ok" title="Attendance in the last 90 days">
-                <i className="bi bi-calendar-check" aria-hidden="true" /> {charts.attendanceRate90d}% attendance
-              </span>
-            )}
-          </div>
-          {!charts ? (
-            <p className="fx-empty">These figures could not be loaded.</p>
-          ) : charts.leaveBalance.length === 0 ? (
-            <p className="fx-empty">No leave balance has been set up for you this year.</p>
-          ) : (
             <ul className="fx-rows">
-              {charts.leaveBalance.map((b) => (
-                <li key={b.type} className="fx-row">
-                  <span>{LEAVE_LABELS[b.type] ?? words(b.type)}</span>
-                  <strong>
-                    {b.remaining} of {b.total} left
-                  </strong>
+              {charts.activityMix.map((a) => (
+                <li key={a.name} className="fx-row">
+                  <span>{ACTIVITY_LABELS[a.name] ?? words(a.name)}</span>
+                  <strong>{a.value}</strong>
                   <span className="fx-row-bar" aria-hidden="true">
-                    <span style={{ width: `${b.total ? (b.remaining / b.total) * 100 : 0}%` }} />
+                    <span style={{ width: `${(a.value / activityMax) * 100}%` }} />
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          {visible(ROUTES.LEAVES) && (
-            <Link to={ROUTES.LEAVES} className="fx-link" style={{ marginTop: 'auto', paddingTop: 10 }}>Leave balance and applications</Link>
-          )}
+          <div className="fx-card-foot">
+            <Link to={ROUTES.ACTIVITIES} className="fx-link">View my activities</Link>
+          </div>
         </div>
       </section>
 
-      {/* D — academic overview */}
-      <section className="fx-card" aria-labelledby="fx-overview">
-        <div className="fx-card-head">
-          <div>
-            <h2 id="fx-overview" className="fx-h2">Academic overview</h2>
-            <p className="fx-sub">Your own records{m ? '' : ' could not be loaded'}.</p>
-          </div>
-          {extras.length > 0 && (
-            <button type="button" className="fx-link-btn" aria-expanded={moreMetrics} onClick={() => setMoreMetrics((v) => !v)}>
-              {moreMetrics ? 'Show fewer metrics' : `+${extras.length} more metric${extras.length === 1 ? '' : 's'}`}
-            </button>
-          )}
-        </div>
-        <div className="fx-metrics">
-          <div className="fx-metric">
-            <span className="fx-metric-label">Publications</span>
-            <span className="fx-metric-value">{m ? m.publications.total : '—'}</span>
-            <span className="fx-metric-note">{m ? `${m.publications.verified} verified · ${m.publications.indexed} indexed (Scopus, SCI, WoS)` : ''}</span>
-            <Link to={ROUTES.PUBLICATIONS} className="fx-link">View publications</Link>
-          </div>
-          {visible(ROUTES.MENTORING) && (
-            <div className="fx-metric">
-              <span className="fx-metric-label">Students mentored</span>
-              <span className="fx-metric-value">{m ? m.mentoring.students : '—'}</span>
-              <span className="fx-metric-note">{m ? `${m.mentoring.batches} active batch${m.mentoring.batches === 1 ? '' : 'es'}` : ''}</span>
-              <Link to={ROUTES.MENTORING} className="fx-link">Open mentoring roster</Link>
+      {/* 5 — the rest of my academic record, grouped by kind of work */}
+      {recordGroups.length > 0 && (
+        <section className="fx-card" aria-labelledby="fx-record">
+          <div className="fx-card-head">
+            <div>
+              <h2 id="fx-record" className="fx-h2">My academic record</h2>
+              <p className="fx-sub">Your own records{m ? '' : ' could not be loaded'}, grouped by kind of work.</p>
             </div>
-          )}
-          <div className="fx-metric">
-            <span className="fx-metric-label">Pending verification</span>
-            <span className="fx-metric-value">{m ? m.verification.awaiting : '—'}</span>
-            <span className="fx-metric-note">
-              {m ? (m.verification.returned > 0 ? `${m.verification.returned} returned for correction` : 'With your HOD for review') : ''}
-            </span>
-            <a href="#fx-submissions" className="fx-link">Open verification queue</a>
+            {visible(ROUTES.DOSSIER) && (
+              <Link to={ROUTES.DOSSIER} className="fx-link">Open my dossier</Link>
+            )}
           </div>
-          {moreMetrics &&
-            extras.map((x) => (
-              <div key={x.key} className="fx-metric">
-                <span className="fx-metric-label">{x.label}</span>
-                <span className="fx-metric-value">{x.value}</span>
-                <span className="fx-metric-note">{x.note}</span>
-                {x.to.startsWith('#') ? (
-                  <a href={x.to} className="fx-link">{x.link}</a>
-                ) : (
-                  <Link to={x.to} className="fx-link">{x.link}</Link>
-                )}
+          <div className="fx-record">
+            {recordGroups.map((g) => (
+              <div key={g.id} className="fx-record-group">
+                <h3>
+                  <i className={`bi ${g.icon}`} aria-hidden="true" /> {g.title}
+                </h3>
+                <ul>
+                  {g.rows.map((r) => (
+                    <li key={r.key}>
+                      <TileLink to={r.to} className="fx-record-row">
+                        <span className="fx-record-text">
+                          <strong>{r.label}</strong>
+                          <small>{r.note}</small>
+                        </span>
+                        <span className="fx-record-value">{r.value}</span>
+                      </TileLink>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
-        </div>
-      </section>
-
-      {/* E — needs your attention */}
-      <section className={`fx-card fx-attention ${tasks.length === 0 ? 'is-clear' : ''}`} aria-labelledby="fx-attention">
-        <div className="fx-card-head">
-          <div>
-            <h2 id="fx-attention" className="fx-h2">Needs your attention</h2>
-            <p className="fx-sub">{tasks.length === 0 ? 'Nothing is waiting on you.' : `${tasks.length} pending task${tasks.length === 1 ? '' : 's'}, most urgent first.`}</p>
           </div>
-          {tasks.length > 3 && (
-            <button type="button" className="fx-link-btn" onClick={() => setAllTasks((v) => !v)}>
-              {allTasks ? 'Show fewer' : `View all tasks (${tasks.length})`}
-            </button>
-          )}
-        </div>
-        {tasks.length === 0 ? (
-          <p className="fx-clear">
-            <i className="bi bi-check2-circle" aria-hidden="true" /> You're all caught up.
-          </p>
-        ) : (
-          <ul className="fx-attention-list">
-            {shownTasks.map((t) => (
-              <li key={t.id} className="fx-attention-item">
-                <div>
-                  <h3>{t.title}</h3>
-                  <p>{t.detail}</p>
-                  <div className="fx-attention-meta">
-                    {t.dueDate && <span>Due {fmtDate(t.dueDate)}</span>}
-                    <span>Status: {t.status}</span>
-                    <span className={`fx-badge ${t.urgency === 'OVERDUE' ? 'bad' : t.urgency === 'DUE_SOON' ? 'warn' : 'info'}`}>
-                      {t.urgency === 'OVERDUE' ? 'Overdue' : t.urgency === 'DUE_SOON' ? 'Due soon' : 'Action required'}
-                    </span>
-                  </div>
-                </div>
-                <div className="fx-attention-actions">
-                  {t.secondary && (
-                    <Link to={t.secondary.link} className="fx-link">{t.secondary.label}</Link>
-                  )}
-                  <Link to={t.link} className="fx-btn fx-btn-primary">{t.actionText}</Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* F — research activity and verification queue */}
-      <section id="fx-submissions" className="fx-card" aria-labelledby="fx-subs">
-        <div className="fx-card-head">
-          <div>
-            <h2 id="fx-subs" className="fx-h2">Research activity &amp; verification queue</h2>
-            <p className="fx-sub">Your own submissions and where each one stands. Reviews are done by your HOD.</p>
-          </div>
-          <div className="fx-shortcuts">
-            <Link to={ROUTES.PUBLICATIONS} className="fx-link">Publications</Link>
-            <Link to={ROUTES.PROJECTS} className="fx-link">Research projects</Link>
-            <Link to={ROUTES.FUNDING} className="fx-link">Funding</Link>
-          </div>
-        </div>
-        {submissions.length === 0 ? (
-          <p className="fx-empty">No submissions yet. Records you add appear here with their review status.</p>
-        ) : (
-          <div className="fx-table-wrap">
-            <table className="fx-table">
-              <thead>
-                <tr>
-                  <th>Submission</th>
-                  <th>Type</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th aria-label="Open" />
-                </tr>
-              </thead>
-              <tbody>
-                {submissions.map((s) => (
-                  <tr key={s.id}>
-                    <td className="title">{s.title}</td>
-                    <td>{s.type}</td>
-                    <td>{fmtDate(typeof s.date === 'string' ? s.date : String(s.date))}</td>
-                    <td><StatusBadge status={s.status} /></td>
-                    <td>
-                      <Link to={s.link} className="fx-link">Open</Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 };

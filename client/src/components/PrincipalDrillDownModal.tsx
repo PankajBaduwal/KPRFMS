@@ -381,7 +381,7 @@ export const PrincipalDrillDownModal: React.FC<PrincipalDrillDownModalProps> = (
                           paddingTop: '0.75rem',
                           borderTop: '1px dashed #cbd5e1',
                           display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
                           gap: '0.5rem',
                           fontSize: '0.775rem',
                         }}

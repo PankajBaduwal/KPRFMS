@@ -35,7 +35,7 @@ export const WorkloadTab: React.FC<WorkloadTabProps> = ({ facultyTimetable, prof
                   <i className="bi bi-speedometer2" /> Workload Analytics &amp; Traceability &rarr;
                 </Link>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--space-4)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 'var(--space-4)' }}>
                 <div style={{ padding: 'var(--space-3)', background: 'var(--color-background)', borderRadius: 'var(--radius-sm)' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Theory Teaching</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{profile.workload?.teachingHoursPerWeek || 0} hrs/wk</div>

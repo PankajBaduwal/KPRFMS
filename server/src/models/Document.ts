@@ -28,6 +28,14 @@ export interface IDocument extends MongooseDocument {
   isArchived: boolean;
   downloadCount: number;
   lastDownloadedAt?: Date;
+  /** Every version of one piece of evidence shares the first version's id */
+  versionGroupId?: Types.ObjectId;
+  version?: number;
+  /** false once a newer version is uploaded; older versions stay downloadable */
+  isLatest?: boolean;
+  previousVersionId?: Types.ObjectId;
+  versionNote?: string;
+  replacedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -123,6 +131,12 @@ const documentSchema = new Schema<IDocument>(
     lastDownloadedAt: {
       type: Date,
     },
+    versionGroupId: { type: Schema.Types.ObjectId, index: true },
+    version: { type: Number, default: 1, min: 1 },
+    isLatest: { type: Boolean, default: true },
+    previousVersionId: { type: Schema.Types.ObjectId },
+    versionNote: { type: String, trim: true, maxlength: 300 },
+    replacedAt: { type: Date },
   },
   {
     timestamps: true,

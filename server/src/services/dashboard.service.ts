@@ -1,4 +1,6 @@
 import { Types } from 'mongoose';
+import { countUniquePublications, ONE_PER_PAPER, ONE_PER_PATENT } from './research-report.service.js';
+import { AUTHOR_CLAIMS } from '../models/Publication.js';
 import { Faculty } from '../models/Faculty.js';
 import { User, USER_STATUS } from '../models/User.js';
 import { Department } from '../models/Department.js';
@@ -91,9 +93,10 @@ export class DashboardService {
     const mine: Record<string, unknown> = facultyId ? { facultyId } : { _id: null };
     const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
     const [pubTotal, pubVerified, pubIndexed, mentees, batches, projTotal, projFunded, phdTotal, phdActive, waiting, returned] = await Promise.all([
-      Publication.countDocuments(mine as any),
-      Publication.countDocuments({ ...mine, verificationStatus: 'VERIFIED' } as any),
-      Publication.countDocuments({ ...mine, verificationStatus: 'VERIFIED', indexing: { $in: INDEXED } } as any),
+      // Their own authorship: supervised student papers are listed but not counted as theirs
+      Publication.countDocuments({ ...mine, ...AUTHOR_CLAIMS } as any),
+      Publication.countDocuments({ ...mine, ...AUTHOR_CLAIMS, verificationStatus: 'VERIFIED' } as any),
+      Publication.countDocuments({ ...mine, ...AUTHOR_CLAIMS, verificationStatus: 'VERIFIED', indexing: { $in: INDEXED } } as any),
       StudentMentoring.countDocuments({ userId: uid, status: { $ne: 'COMPLETED' } } as any),
       StudentMentoring.distinct('batch', { userId: uid, status: { $ne: 'COMPLETED' } } as any),
       Project.countDocuments(mine as any),
@@ -132,7 +135,7 @@ export class DashboardService {
       Consultancy.countDocuments(mine as any),
       Consultancy.countDocuments({ ...mine, status: 'ONGOING' } as any),
       Copyright.countDocuments(mine as any),
-      Publication.countDocuments({ ...mine, academicYear: year } as any),
+      Publication.countDocuments({ ...mine, ...AUTHOR_CLAIMS, academicYear: year } as any),
       AcademicActivity.countDocuments({ ...mine, academicYear: year } as any),
     ]);
     return {
@@ -876,8 +879,8 @@ export class DashboardService {
 
     // 4. Research Activity
     const [publicationsCount, scopusSciCount, fundedProjects, patentsCount] = await Promise.all([
-      Publication.countDocuments({ departmentId: departmentId as any }),
-      Publication.countDocuments({ departmentId: departmentId as any, indexing: { $in: [INDEXING_TYPES.SCOPUS, INDEXING_TYPES.SCI, INDEXING_TYPES.SCIE] } }),
+      countUniquePublications({ departmentId: departmentId as any }),
+      countUniquePublications({ departmentId: departmentId as any, indexing: { $in: [INDEXING_TYPES.SCOPUS, INDEXING_TYPES.SCI, INDEXING_TYPES.SCIE] } }),
       Project.find({ departmentId: departmentId as any, ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).lean(),
       Patent.countDocuments({ departmentId: departmentId as any }),
     ]);
@@ -1064,9 +1067,10 @@ export class DashboardService {
       Faculty.countDocuments({ status: { $ne: 'INACTIVE' } }),
       Department.find({ isActive: true }).sort({ name: 1 }).lean(),
       FacultyAllocation.find({ academicYear: currentYear, status: { $ne: 'CANCELLED' } } as any).lean(),
-      Publication.find().lean(),
+      // One entry per paper, however many faculty recorded it
+      Publication.aggregate(ONE_PER_PAPER),
       Project.find({ ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).lean(),
-      Patent.find().lean(),
+      Patent.aggregate(ONE_PER_PATENT),
       PhdScholar.find().lean(),
       // Only appraisals at the Dean's own stage
       FacultyAppraisal.countDocuments({ status: 'DEAN_REVIEW' }),
@@ -1086,7 +1090,7 @@ export class DashboardService {
       departments.map(async (d) => {
         const [fCount, pubCount, projCount, grants] = await Promise.all([
           Faculty.countDocuments({ departmentId: d._id }),
-          Publication.countDocuments({ departmentId: d._id, verificationStatus: 'VERIFIED' }),
+          countUniquePublications({ departmentId: d._id, verificationStatus: 'VERIFIED' }),
           Project.countDocuments({ departmentId: d._id, ...verifiedFundedMatch() }),
           Project.find({ departmentId: d._id, ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).lean(),
         ]);
@@ -1213,9 +1217,10 @@ export class DashboardService {
       Department.countDocuments({ isActive: true }),
       Faculty.countDocuments(),
       Faculty.countDocuments({ status: { $ne: 'INACTIVE' } }),
-      Publication.find().lean(),
+      // One entry per paper, however many faculty recorded it
+      Publication.aggregate(ONE_PER_PAPER),
       Project.find({ ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).lean(),
-      Patent.find().lean(),
+      Patent.aggregate(ONE_PER_PATENT),
       StudentProject.countDocuments(),
       PhdScholar.countDocuments(),
       // Only appraisals at the Principal's own (final) stage
@@ -1237,7 +1242,7 @@ export class DashboardService {
     // Trends: Top departments by research & activities
     const deptRanking = await Promise.all(
       departments.map(async (d) => {
-        const pubCount = await Publication.countDocuments({ departmentId: d._id, verificationStatus: 'VERIFIED' });
+        const pubCount = await countUniquePublications({ departmentId: d._id, verificationStatus: 'VERIFIED' });
         const grantSum = (await Project.find({ departmentId: d._id, ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).lean())
           .reduce((sum, g) => sum + (g.sanctionedAmount || 0), 0);
         return {

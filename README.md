@@ -74,6 +74,7 @@ cp client/.env.example client/.env
 | `CLIENT_URL` | Allowed browser origin for CORS; also the base of links in emails |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Google Gemini for the AI assistant (empty key = AI features hidden). Defaults `gemini-flash-latest`, falling back to `gemini-flash-lite-latest` when busy |
 | `TWO_FACTOR_KEY` | Encrypts two-factor secrets (random, 32+ characters; required in production; keep stable) |
+| `FILE_ENCRYPTION_KEY` | Encrypts uploaded files at rest (optional; derived from `TWO_FACTOR_KEY` when unset; keep stable and backed up) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email. Without `SMTP_HOST`, every email is written to `server/mail-outbox/` as a JSON file instead (handy in development) |
 | `PUBLIC_API_URL` | Public API address used in calendar-feed links (default `http://localhost:PORT/api`, or `CLIENT_URL/api` in production) |
 

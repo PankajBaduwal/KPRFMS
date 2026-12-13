@@ -33,6 +33,7 @@ import {
   PROJECT_STATUS_BADGE_VARIANTS,
   FUNDING_TYPE_OPTIONS,
 } from '../types/project';
+import { GrantTrackingModal } from '../components/funding/GrantTrackingModal';
 
 type TabView = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'SANCTIONED' | 'ONGOING' | 'COMPLETED' | 'REJECTED';
 
@@ -83,6 +84,7 @@ export const ProjectsPage: React.FC = () => {
   const [docTargetProject, setDocTargetProject] = useState<Project | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [trackingId, setTrackingId] = useState<string | null>(null);
 
   const isLeadership = ['HOD', 'DEAN', 'PRINCIPAL', 'ADMIN'].includes(user?.role || '');
 
@@ -230,6 +232,11 @@ export const ProjectsPage: React.FC = () => {
         <div style={{ maxWidth: '340px' }}>
           <div style={{ fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--font-size-sm)', lineHeight: 1.4 }}>
             {proj.title}
+            {proj.grantCategory === 'SEED' && (
+              <Badge variant="info" size="sm" className="ms-2">
+                Seed grant
+              </Badge>
+            )}
           </div>
           <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
             PI: <strong>{proj.piName}</strong>
@@ -373,6 +380,16 @@ export const ProjectsPage: React.FC = () => {
                 Submit
               </Button>
             )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<i className="bi bi-cash-stack" />}
+              onClick={() => setTrackingId(proj._id)}
+              title="Instalments, expenditure, report deadlines, student team and outcomes"
+            >
+              Grant
+            </Button>
 
             {canUpdateStatus && (
               <Button
@@ -669,6 +686,8 @@ export const ProjectsPage: React.FC = () => {
           fetchAnalytics();
         }}
       />
+
+      <GrantTrackingModal projectId={trackingId} onClose={() => setTrackingId(null)} onSaved={() => fetchProjects()} />
 
       <ProjectDocumentModal
         isOpen={isDocModalOpen}

@@ -1,4 +1,5 @@
 import { publicationLookupService } from '../services/publication-lookup.service.js';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { Response, NextFunction } from 'express';
 import { publicationService } from '../services/publication.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -68,6 +69,7 @@ export class PublicationController {
 
   async submit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
+      await customBuilderService.assertRequiredFilled('PUBLICATION', req.params.id as string);
       const publication = await publicationService.submitPublication(
         req.user!,
         req.params.id as string,

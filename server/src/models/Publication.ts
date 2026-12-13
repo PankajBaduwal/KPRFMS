@@ -72,7 +72,16 @@ export const AUTHOR_POSITIONS = {
 
 export type AuthorPosition = (typeof AUTHOR_POSITIONS)[keyof typeof AUTHOR_POSITIONS];
 
+/** AUTHOR: the faculty member wrote it. SUPERVISOR: they record a student-only paper they supervised (not counted as their own). */
+export const CLAIM_ROLES = ['AUTHOR', 'SUPERVISOR'] as const;
+export type ClaimRole = (typeof CLAIM_ROLES)[number];
+
+/** Spread into per-faculty publication counts so supervised student papers are not credited as authorship */
+export const AUTHOR_CLAIMS = { claimRole: { $ne: 'SUPERVISOR' } } as const;
+
 export interface IPublicationDoc extends Document {
+  canonicalId?: Types.ObjectId;
+  claimRole: ClaimRole;
   facultyId: Types.ObjectId;
   userId: Types.ObjectId;
   departmentId: Types.ObjectId;
@@ -111,6 +120,16 @@ export interface IPublicationDoc extends Document {
 
 const publicationSchema = new Schema<IPublicationDoc>(
   {
+    canonicalId: {
+      type: Schema.Types.ObjectId,
+      ref: 'CanonicalPublication',
+      index: true,
+    },
+    claimRole: {
+      type: String,
+      enum: CLAIM_ROLES,
+      default: 'AUTHOR',
+    },
     facultyId: {
       type: Schema.Types.ObjectId,
       ref: 'Faculty',
@@ -293,5 +312,6 @@ publicationSchema.index({ departmentId: 1, verificationStatus: 1, academicYear: 
 publicationSchema.index({ facultyId: 1, verificationStatus: 1 });
 publicationSchema.index({ academicYear: 1, publicationDate: -1 });
 publicationSchema.index({ facultyId: 1, publicationDate: -1 });
+publicationSchema.index({ canonicalId: 1, facultyId: 1 });
 
 export const Publication = tenantModel<IPublicationDoc>('Publication', publicationSchema);

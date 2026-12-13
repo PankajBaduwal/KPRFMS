@@ -13,11 +13,17 @@ import type {
   ActivityInput,
   ActivityType,
   ActivityMode,
+  ActivityLevel,
+  ParticipationRole,
 } from '../types/activity';
 import {
   ACTIVITY_TYPES,
   ACTIVITY_TYPE_LABELS,
   ACTIVITY_MODES,
+  ACTIVITY_LEVELS,
+  ACTIVITY_LEVEL_LABELS,
+  PARTICIPATION_ROLES,
+  PARTICIPATION_ROLE_LABELS,
 } from '../types/activity';
 import { aiService, type CertificateFields } from '../services/ai.service';
 import { useAiEnabled } from '../hooks/useAiEnabled';
@@ -78,6 +84,10 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
 
   // Certificate / Document
   const [certificateUrl, setCertificateUrl] = useState('');
+  const [participationRole, setParticipationRole] = useState<ParticipationRole | ''>('');
+  const [level, setLevel] = useState<ActivityLevel | ''>('');
+  const [reportUrl, setReportUrl] = useState('');
+  const [reportName, setReportName] = useState('');
   const [certificateFileName, setCertificateFileName] = useState('');
   const [remarks, setRemarks] = useState('');
 
@@ -116,7 +126,15 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
       setCertificateUrl(activity.certificateUrl || '');
       setCertificateFileName(activity.certificateFileName || '');
       setRemarks(activity.remarks || '');
+      setParticipationRole(activity.participationRole || '');
+      setLevel(activity.level || '');
+      setReportUrl(activity.reportUrl || '');
+      setReportName(activity.reportUrl ? 'Report attached' : '');
     } else {
+      setParticipationRole('');
+      setLevel('');
+      setReportUrl('');
+      setReportName('');
       setActivityType(defaultType);
       setTitle('');
       setOrganizer('');
@@ -224,6 +242,31 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
     }
   };
 
+  // A new invited talk is given as a speaker, not attended
+  useEffect(() => {
+    if (!isEditing && activityType === ACTIVITY_TYPES.INVITED_TALK) setRole('Resource Person');
+  }, [activityType, isEditing, isOpen]);
+
+  const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError('The report must be under 10MB.');
+      return;
+    }
+    try {
+      setUploading(true);
+      setFormError(null);
+      const res = await activityService.uploadCertificate(file);
+      setReportUrl(res.fileUrl);
+      setReportName(res.fileName);
+    } catch (err: any) {
+      setFormError(err.response?.data?.message || 'Failed to upload the report.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const mutation = useMutation({
     mutationFn: async () => {
       if (!title.trim()) throw new Error('Title / Program Name is required.');
@@ -238,6 +281,10 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
         remarks: remarks.trim() || null,
         certificateUrl: certificateUrl || null,
         certificateFileName: certificateFileName || null,
+        // Left empty, the server works the role out from the details below
+        participationRole: participationRole || null,
+        level: level || null,
+        reportUrl: reportUrl || null,
       };
 
       if (activityType === ACTIVITY_TYPES.CONFERENCE) {
@@ -254,7 +301,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
         payload.duration = duration.trim() || null;
         payload.location = location.trim() || null;
         payload.participationType = participationType || 'Attended';
-      } else if (activityType === ACTIVITY_TYPES.SEMINAR) {
+      } else if (activityType === ACTIVITY_TYPES.SEMINAR || activityType === ACTIVITY_TYPES.INVITED_TALK) {
         payload.date = date || null;
         payload.role = role || 'Participant';
         payload.topic = topic.trim() || null;
@@ -391,7 +438,23 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
               { value: ACTIVITY_TYPES.WEBINAR, label: 'Webinar' },
               { value: ACTIVITY_TYPES.TRAINING, label: 'Training Programme' },
               { value: ACTIVITY_TYPES.TECHNICAL_EVENT, label: 'Technical Event (hackathon, symposium, expo)' },
+              { value: ACTIVITY_TYPES.INVITED_TALK, label: 'Invited Talk / Guest Lecture' },
             ]}
+          />
+          <Select
+            label="Counted in reports as"
+            value={participationRole}
+            onChange={(e) => setParticipationRole(e.target.value as ParticipationRole | '')}
+            options={[
+              { value: '', label: 'Work it out from the details' },
+              ...PARTICIPATION_ROLES.map((r) => ({ value: r, label: PARTICIPATION_ROLE_LABELS[r] })),
+            ]}
+          />
+          <Select
+            label="Level"
+            value={level}
+            onChange={(e) => setLevel(e.target.value as ActivityLevel | '')}
+            options={[{ value: '', label: 'Not stated' }, ...ACTIVITY_LEVELS.map((l) => ({ value: l, label: ACTIVITY_LEVEL_LABELS[l] }))]}
           />
 
           <Input
@@ -558,7 +621,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
         )}
 
         {/* CONDITIONAL: Seminar Fields */}
-        {activityType === ACTIVITY_TYPES.SEMINAR && (
+        {(activityType === ACTIVITY_TYPES.SEMINAR || activityType === ACTIVITY_TYPES.INVITED_TALK) && (
           <>
             <div className="grid grid-3" style={{ gap: 'var(--space-3)' }}>
               <Input
@@ -675,6 +738,21 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
           {certificateFileName && (
             <div style={{ fontSize: 'var(--font-xs)', color: 'var(--color-success)', marginTop: '2px' }}>
               <i className="bi bi-check-circle-fill me-1" aria-hidden="true" />Attached: {certificateFileName}
+            </div>
+          )}
+        </div>
+
+        {/* Attendance or organisation report */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <label style={{ fontSize: 'var(--font-sm)', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
+            {participationRole === 'ORGANISED' ? 'Organisation report' : 'Attendance / participation report'} (optional)
+          </label>
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" onChange={(e) => void handleReportUpload(e)} disabled={uploading || saving} style={{ fontSize: 'var(--font-sm)' }} />
+          {reportName && (
+            <div style={{ fontSize: 'var(--font-xs)', color: 'var(--color-success)' }}>
+              <i className="bi bi-check-circle-fill me-1" aria-hidden="true" />
+              {reportName}
+              <button type="button" className="btn btn-link btn-sm p-0 ms-2" onClick={() => { setReportUrl(''); setReportName(''); }}>Remove</button>
             </div>
           )}
         </div>

@@ -6,8 +6,9 @@ import { ROLES } from '../permissions/roles.js';
 
 const router = Router();
 
-// Only HOD, DEAN, PRINCIPAL, and ADMIN are authorized to access the approval queue
-const reviewerRoles = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.DEAN, ROLES.HOD];
+// HOD, DEAN, PRINCIPAL and ADMIN review records. A FACULTY member reaches the queue only as a
+// delegated verifier: the service checks for a delegation in force on every request.
+const reviewerRoles = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.DEAN, ROLES.HOD, ROLES.FACULTY];
 
 // 1. Get unified approval queue (filtered, sorted, paginated)
 router.get(

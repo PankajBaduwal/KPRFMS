@@ -82,7 +82,7 @@ export const BrandingSettings: React.FC<Props> = ({ settingsForm, setSettingsFor
       <p className="text-muted" style={{ fontSize: '0.8rem', marginBottom: '1.1rem' }}>
         Your institution's name and logo appear on the sign-in page, navigation, printed reports and dossiers. {PRODUCT_NAME} stays the product name.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '1.25rem' }}>
         <div>
           <label className="form-label font-semibold text-sm">Logo</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -144,7 +144,7 @@ export const BrandingSettings: React.FC<Props> = ({ settingsForm, setSettingsFor
 
       <fieldset style={{ marginTop: '1.25rem' }}>
         <legend className="form-label font-semibold text-sm" style={{ fontSize: '0.875rem' }}>Enabled modules</legend>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.4rem 1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '0.4rem 1rem' }}>
           {MODULES.map(([key, label]) => (
             <div key={key} className="form-check form-switch">
               <input

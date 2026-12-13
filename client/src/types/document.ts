@@ -51,6 +51,10 @@ export interface DocumentDepartment {
 
 export interface DocumentItem {
   _id: string;
+  version?: number;
+  isLatest?: boolean;
+  versionNote?: string;
+  versionGroupId?: string;
   title: string;
   documentType: DocumentType;
   originalFilename: string;

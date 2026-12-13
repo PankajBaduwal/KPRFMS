@@ -462,7 +462,7 @@
 
 .hc-quick-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
   gap: 8px;
 }
 
@@ -746,7 +746,7 @@
    ========================================================================== */
 .hc-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -934,7 +934,7 @@
    ========================================================================== */
 .hc-health {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -1084,7 +1084,7 @@
 
 .hc-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -1149,7 +1149,7 @@
   padding: 0;
   margin: 12px 0 16px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 10px;
   counter-reset: s;
 }
@@ -1184,7 +1184,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -1420,7 +1420,7 @@ a.hia-btn {
     font-size: 1.3rem;
   }
   .hc-quick-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .hc-table thead {
     display: none;
@@ -1470,7 +1470,7 @@ a.hia-btn {
 
 .hc .donut-layout {
   min-width: 0;
-  grid-template-columns: minmax(120px, 46%) minmax(0, 1fr);
+  grid-template-columns: minmax(min(120px, 100%), 46%) minmax(0, 1fr);
 }
 
 .hc .donut-legend {

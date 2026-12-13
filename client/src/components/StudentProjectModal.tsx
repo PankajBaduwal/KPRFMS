@@ -210,7 +210,7 @@ export const StudentProjectModal: React.FC<StudentProjectModalProps> = ({
             required
           />
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Select
               label="Project Type *"
               value={projectType}
@@ -271,7 +271,7 @@ export const StudentProjectModal: React.FC<StudentProjectModalProps> = ({
           </div>
 
           {/* Team Members & Register Numbers */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <div>
               <Input
                 label="Team Members (Comma separated) *"
@@ -300,7 +300,7 @@ export const StudentProjectModal: React.FC<StudentProjectModalProps> = ({
           </div>
 
           {/* Guide & Co-Guide */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Faculty Guide *"
               value={guide}
@@ -333,7 +333,7 @@ export const StudentProjectModal: React.FC<StudentProjectModalProps> = ({
           </div>
 
           {/* Research & Industry Outcomes */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Publication Outcome (Paper title / Journal / Conference)"
               value={publication}

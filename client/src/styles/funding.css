@@ -8,7 +8,7 @@
 .fd-filters select, .fd-dialog select, .fd-dialog input, .fd-dialog textarea {
   border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; color: inherit;
 }
-.fd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.fd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 10px; }
 .fd-tile { background: var(--color-surface, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
 .fd-tile span { font-size: 0.75rem; color: var(--color-text-secondary, #64748b); }
 .fd-tile strong { font-size: 1.25rem; font-weight: 650; color: #142B4A; font-variant-numeric: tabular-nums; }

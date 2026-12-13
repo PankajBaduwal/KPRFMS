@@ -1,3 +1,4 @@
+import { rolePermissionService, VERIFY_PERMISSION_FOR } from './role-permission.service.js';
 import { Types } from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { Department } from '../models/Department.js';
@@ -9,6 +10,9 @@ import { Patent } from '../models/Patent.js';
 import { Copyright } from '../models/Copyright.js';
 import { Consultancy } from '../models/Consultancy.js';
 import { StudentProject } from '../models/StudentProject.js';
+import { Prototype } from '../models/Prototype.js';
+import { OrganisedEvent } from '../models/OrganisedEvent.js';
+import { organisedEventService } from './organised-event.service.js';
 import { LeaveApplication } from '../models/LeaveApplication.js';
 import { AttendanceCorrectionRequest } from '../models/AttendanceCorrectionRequest.js';
 import { FacultyAttendance } from '../models/FacultyAttendance.js';
@@ -19,6 +23,7 @@ import { notificationService } from './notification.service.js';
 import { ROLES } from '../permissions/roles.js';
 import { appCache } from '../utils/cache.js';
 import { dossierApprovalAction, dossierQueueRecords, dossierRecordDetail, isDossierQueueType } from './approval-queue-dossier.js';
+import { delegationService } from './delegation.service.js';
 
 export type UnifiedStatus = 'PENDING' | 'APPROVED' | 'RETURNED_FOR_CORRECTION' | 'REJECTED';
 
@@ -104,6 +109,11 @@ export class ApprovalQueueService {
       return firstDept._id;
     }
 
+    // A faculty member may verify only where a delegation in force covers the department
+    if (user.role === ROLES.FACULTY && userId) {
+      return delegationService.resolveDelegateDepartment(String(userId), requestedDeptId);
+    }
+
     throw AppError.forbidden('Unauthorized access to department approval queue.');
   }
 
@@ -120,8 +130,11 @@ export class ApprovalQueueService {
     limit?: number;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    /** Set for delegated verifiers: only these record types are listed */
+    allowedRecordTypes?: string[];
   }) {
     const {
+      allowedRecordTypes,
       departmentId,
       statusTab = 'ALL',
       recordType,
@@ -141,9 +154,10 @@ export class ApprovalQueueService {
     };
 
     const allRecords: UnifiedApprovalRecord[] = [];
+    const want = (t: string) => (!recordType || recordType === t) && (!allowedRecordTypes || allowedRecordTypes.includes(t));
 
     // Query 1: Publications
-    if (!recordType || recordType === 'PUBLICATION') {
+    if (want('PUBLICATION')) {
       const pubs = await Publication.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -187,7 +201,7 @@ export class ApprovalQueueService {
     }
 
     // Query 2: Projects
-    if (!recordType || recordType === 'PROJECT') {
+    if (want('PROJECT')) {
       const projs = await Project.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -233,7 +247,7 @@ export class ApprovalQueueService {
     }
 
     // Query 3: Academic Activity (FDP/Conferences)
-    if (!recordType || recordType === 'ACADEMIC_ACTIVITY') {
+    if (want('ACADEMIC_ACTIVITY')) {
       const acts = await AcademicActivity.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -277,7 +291,7 @@ export class ApprovalQueueService {
     }
 
     // Query 4: Patents
-    if (!recordType || recordType === 'PATENT') {
+    if (want('PATENT')) {
       const patents = await Patent.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -321,7 +335,7 @@ export class ApprovalQueueService {
     }
 
     // Query 5: Copyrights
-    if (!recordType || recordType === 'COPYRIGHT') {
+    if (want('COPYRIGHT')) {
       const crs = await Copyright.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -365,7 +379,7 @@ export class ApprovalQueueService {
     }
 
     // Query 6: Consultancy
-    if (!recordType || recordType === 'CONSULTANCY') {
+    if (want('CONSULTANCY')) {
       const consultancies = await Consultancy.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -408,8 +422,87 @@ export class ApprovalQueueService {
       }
     }
 
+    // Query 6b: Prototypes and products
+    if (want('PROTOTYPE')) {
+      const protos = await Prototype.find({ departmentId, verificationStatus: { $ne: 'DRAFT' } })
+        .populate('facultyId', 'name employeeId designation email profilePhoto')
+        .lean();
+      for (const pr of protos) {
+        const fac: any = pr.facultyId;
+        if (!fac) continue;
+        let status: UnifiedStatus = 'PENDING';
+        if (pr.verificationStatus === 'VERIFIED') status = 'APPROVED';
+        else if (pr.verificationStatus === 'RETURNED_FOR_CORRECTION') status = 'RETURNED_FOR_CORRECTION';
+        else if (pr.verificationStatus === 'REJECTED') status = 'REJECTED';
+        allRecords.push({
+          id: pr._id.toString(),
+          recordType: 'PROTOTYPE',
+          recordTypeLabel: 'Prototype / Product',
+          title: pr.title,
+          academicYear: pr.academicYear || '',
+          submittedDate: pr.submittedAt || (pr as any).createdAt,
+          status,
+          rawStatus: pr.verificationStatus,
+          faculty: {
+            _id: fac._id?.toString(),
+            name: fac.name,
+            employeeId: fac.employeeId || '',
+            designation: fac.designation || 'Faculty',
+            email: fac.email,
+            profilePhoto: fac.profilePhoto,
+          },
+          department: deptInfo,
+          summary: `Stage: ${String(pr.stage).replace(/_/g, ' ').toLowerCase()}${pr.trl ? ` • TRL ${pr.trl}` : ''} • Team: ${(pr.team ?? []).length}`,
+          actionNote: pr.reviewRemarks,
+          hasDocuments: (pr.documents ?? []).length > 0,
+          documentCount: (pr.documents ?? []).length,
+          updatedAt: (pr as any).updatedAt || (pr as any).createdAt,
+        });
+      }
+    }
+
+    // Query 6c: Organised events (shared record kept by the coordinator)
+    if (want('ORGANISED_EVENT')) {
+      const events = await OrganisedEvent.find({ departmentId, verificationStatus: { $ne: 'DRAFT' } })
+        .populate('facultyId', 'name employeeId designation email profilePhoto')
+        .lean();
+      for (const ev of events) {
+        const fac: any = ev.facultyId;
+        if (!fac) continue;
+        let status: UnifiedStatus = 'PENDING';
+        if (ev.verificationStatus === 'VERIFIED') status = 'APPROVED';
+        else if (ev.verificationStatus === 'RETURNED_FOR_CORRECTION') status = 'RETURNED_FOR_CORRECTION';
+        else if (ev.verificationStatus === 'REJECTED') status = 'REJECTED';
+        const docs = [ev.brochureUrl, ev.approval?.documentUrl, ev.attendanceUrl, ev.feedback?.reportUrl, ev.finalReportUrl, ...(ev.photoUrls ?? [])].filter(Boolean);
+        allRecords.push({
+          id: ev._id.toString(),
+          recordType: 'ORGANISED_EVENT',
+          recordTypeLabel: 'Organised Event',
+          title: ev.title,
+          academicYear: ev.academicYear || '',
+          submittedDate: ev.submittedAt || (ev as any).createdAt,
+          status,
+          rawStatus: ev.verificationStatus,
+          faculty: {
+            _id: fac._id?.toString(),
+            name: fac.name,
+            employeeId: fac.employeeId || '',
+            designation: fac.designation || 'Faculty',
+            email: fac.email,
+            profilePhoto: fac.profilePhoto,
+          },
+          department: deptInfo,
+          summary: `${String(ev.eventType).replace(/_/g, ' ')} • ${String(ev.level).toLowerCase()} • ${ev.participation?.attended ?? 0} attended • Team: ${(ev.organisingTeam ?? []).length}`,
+          actionNote: ev.reviewRemarks,
+          hasDocuments: docs.length > 0,
+          documentCount: docs.length,
+          updatedAt: (ev as any).updatedAt || (ev as any).createdAt,
+        });
+      }
+    }
+
     // Query 7: Student Projects
-    if (!recordType || recordType === 'STUDENT_PROJECT') {
+    if (want('STUDENT_PROJECT')) {
       const sps = await StudentProject.find({ departmentId })
         .populate('guideFacultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -450,7 +543,7 @@ export class ApprovalQueueService {
     }
 
     // Query 8: Leave Applications
-    if (!recordType || recordType === 'LEAVE') {
+    if (want('LEAVE')) {
       const leaves = await LeaveApplication.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -495,7 +588,7 @@ export class ApprovalQueueService {
     }
 
     // Query 9: Attendance Corrections
-    if (!recordType || recordType === 'ATTENDANCE_CORRECTION') {
+    if (want('ATTENDANCE_CORRECTION')) {
       const corrs = await AttendanceCorrectionRequest.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -537,11 +630,11 @@ export class ApprovalQueueService {
 
     // Query 10: Appraisals
     // Dossier records: courses, achievements, qualifications and experience
-    if (!recordType || isDossierQueueType(recordType)) {
+    if (!allowedRecordTypes && (!recordType || isDossierQueueType(recordType))) {
       allRecords.push(...(await dossierQueueRecords(departmentId, recordType, deptInfo)));
     }
 
-    if (!recordType || recordType === 'APPRAISAL') {
+    if (want('APPRAISAL')) {
       const appraisals = await FacultyAppraisal.find({ departmentId })
         .populate('facultyId', 'name employeeId designation email profilePhoto')
         .lean();
@@ -671,6 +764,9 @@ export class ApprovalQueueService {
   ) {
     if (!Types.ObjectId.isValid(recordId)) {
       throw AppError.badRequest('Invalid record ID');
+    }
+    if (user.role === ROLES.FACULTY) {
+      await delegationService.assertDelegateMayVerify(String(user.id || user._id), recordType, recordId);
     }
     if (isDossierQueueType(recordType)) return dossierRecordDetail(recordType, recordId, user);
 
@@ -929,6 +1025,77 @@ export class ApprovalQueueService {
           coGuide: recordDoc.coGuide,
           publication: recordDoc.publication,
           patent: recordDoc.patent,
+          remarks: recordDoc.reviewRemarks,
+        };
+        break;
+      }
+
+      case 'ORGANISED_EVENT': {
+        recordDoc = await OrganisedEvent.findById(recObjId)
+          .populate('facultyId', 'name employeeId designation email profilePhoto departmentId')
+          .populate('verifiedBy', 'name email role');
+        if (!recordDoc) throw AppError.notFound('Event not found');
+
+        deptId = recordDoc.departmentId;
+        facultyId = recordDoc.facultyId?._id;
+        rawStatus = recordDoc.verificationStatus;
+        recordTitle = recordDoc.title;
+        submittedDate = recordDoc.submittedAt || recordDoc.createdAt;
+        academicYear = recordDoc.academicYear;
+        const evDocs: Array<[string, string | undefined, string]> = [
+          ['Brochure', recordDoc.brochureUrl, 'BROCHURE'],
+          ['Approval order', recordDoc.approval?.documentUrl, 'APPROVAL'],
+          ['Attendance sheet', recordDoc.attendanceUrl, 'ATTENDANCE'],
+          ['Feedback report', recordDoc.feedback?.reportUrl, 'FEEDBACK'],
+          ['Final report', recordDoc.finalReportUrl, 'FINAL_REPORT'],
+          ...((recordDoc.photoUrls ?? []) as string[]).map((u: string, i: number) => [`Photo ${i + 1}`, u, 'PHOTO'] as [string, string, string]),
+        ];
+        for (const [name, url, type] of evDocs) if (url) documents.push({ name, url, type, uploadedAt: recordDoc.updatedAt });
+        const spent = (recordDoc.expenditure ?? []).reduce((t: number, x: any) => t + (x.amount || 0), 0);
+        const sponsored = (recordDoc.sponsorships ?? []).reduce((t: number, x: any) => t + (x.amount || 0), 0);
+        customDetails = {
+          eventType: recordDoc.eventType,
+          level: recordDoc.level,
+          mode: recordDoc.mode,
+          dates: `${new Date(recordDoc.startDate).toLocaleDateString('en-IN')} – ${new Date(recordDoc.endDate).toLocaleDateString('en-IN')}`,
+          hours: recordDoc.hours,
+          organisingTeam: (recordDoc.organisingTeam ?? []).map((t: any) => `${t.name} (${String(t.role).replace(/_/g, ' ').toLowerCase()})`),
+          resourcePersons: (recordDoc.resourcePersons ?? []).map((r: any) => `${r.name}${r.affiliation ? `, ${r.affiliation}` : ''}`),
+          facultyParticipants: (recordDoc.participantFaculty ?? []).length,
+          attended: recordDoc.participation?.attended,
+          feedback: recordDoc.feedback?.averageScore != null ? `${recordDoc.feedback.averageScore} / ${recordDoc.feedback.scaleMax} from ${recordDoc.feedback.responses ?? 0} responses` : undefined,
+          sponsorship: sponsored,
+          expenditure: spent,
+        };
+        break;
+      }
+
+      case 'PROTOTYPE': {
+        recordDoc = await Prototype.findById(recObjId)
+          .populate('facultyId', 'name employeeId designation email profilePhoto departmentId')
+          .populate('verifiedBy', 'name email role');
+        if (!recordDoc) throw AppError.notFound('Prototype not found');
+
+        deptId = recordDoc.departmentId;
+        facultyId = recordDoc.facultyId?._id;
+        rawStatus = recordDoc.verificationStatus;
+        recordTitle = recordDoc.title;
+        submittedDate = recordDoc.submittedAt || recordDoc.createdAt;
+        academicYear = recordDoc.academicYear;
+        for (const d of recordDoc.documents ?? []) {
+          documents.push({ name: d.title, url: d.url, type: d.type, uploadedAt: d.uploadedAt || recordDoc.createdAt });
+        }
+        if (recordDoc.trlEvidenceUrl) {
+          documents.push({ name: `TRL ${recordDoc.trl} evidence`, url: recordDoc.trlEvidenceUrl, type: 'TRL_EVIDENCE', uploadedAt: recordDoc.updatedAt });
+        }
+        customDetails = {
+          purpose: recordDoc.purpose,
+          stage: recordDoc.stage,
+          trl: recordDoc.trl,
+          team: (recordDoc.team ?? []).map((m: any) => `${m.name}${m.kind === 'STUDENT' ? ' (student)' : m.kind === 'EXTERNAL' ? ' (external)' : ''}`),
+          funding: recordDoc.fundingNote,
+          demonstrations: (recordDoc.demonstrations ?? []).length,
+          awards: (recordDoc.awards ?? []).map((a: any) => a.title),
           remarks: recordDoc.reviewRemarks,
         };
         break;
@@ -1227,6 +1394,16 @@ export class ApprovalQueueService {
       );
     }
 
+    // A faculty member acts only under a delegation in force for this record (checked before any change)
+    const delegation =
+      user.role === ROLES.FACULTY
+        ? await delegationService.assertDelegateMayVerify(String(user.id || user._id), recordType, recordId)
+        : null;
+    // Which roles verify which record types is the institution's choice (role permissions)
+    if (user.role !== ROLES.FACULTY && VERIFY_PERMISSION_FOR[recordType]) {
+      await rolePermissionService.assert(user, VERIFY_PERMISSION_FOR[recordType], 'Your role is not set to verify this kind of record at this institution.');
+    }
+
     if (isDossierQueueType(recordType)) {
       const result = await dossierApprovalAction({ recordType, recordId, action, reason, comments, user });
       appCache.invalidate('hod_');
@@ -1460,6 +1637,73 @@ export class ApprovalQueueService {
         break;
       }
 
+      case 'ORGANISED_EVENT': {
+        targetDoc = await OrganisedEvent.findById(recObjId);
+        if (!targetDoc) throw AppError.notFound('Event not found');
+
+        deptId = targetDoc.departmentId;
+        facultyUserId = targetDoc.userId;
+        facultyDocId = targetDoc.facultyId;
+        recordTitle = targetDoc.title;
+        previousStatus = targetDoc.verificationStatus;
+        academicYear = targetDoc.academicYear;
+
+        await this.validateApprovalPreconditions(targetDoc, actorId, action, previousStatus, deptId, user);
+        // Nobody on the organising team verifies the event they ran
+        const actorFaculty = await Faculty.findOne({ userId: actorId }).select('_id').lean();
+        if (actorFaculty && (targetDoc.organisingTeam ?? []).some((t: any) => String(t.facultyId) === String(actorFaculty._id))) {
+          throw AppError.forbidden('You are on the organising team of this event, so another reviewer must verify it.');
+        }
+
+        if (action === 'APPROVE') {
+          targetDoc.verificationStatus = 'VERIFIED';
+          targetDoc.reviewRemarks = reason || comments || 'Verified';
+        } else if (action === 'RETURN_FOR_CORRECTION') {
+          targetDoc.verificationStatus = 'RETURNED_FOR_CORRECTION';
+          targetDoc.reviewRemarks = reason;
+        } else if (action === 'REJECT') {
+          targetDoc.verificationStatus = 'REJECTED';
+          targetDoc.reviewRemarks = reason;
+        }
+        targetDoc.verifiedBy = actorId;
+        targetDoc.verifiedAt = new Date();
+        newStatus = targetDoc.verificationStatus;
+        await targetDoc.save();
+        // Verified: every participant's profile gets the event with their role
+        await organisedEventService.afterDecision(targetDoc._id);
+        break;
+      }
+
+      case 'PROTOTYPE': {
+        targetDoc = await Prototype.findById(recObjId).populate('facultyId');
+        if (!targetDoc) throw AppError.notFound('Prototype not found');
+
+        deptId = targetDoc.departmentId;
+        facultyUserId = targetDoc.userId;
+        facultyDocId = targetDoc.facultyId?._id;
+        recordTitle = targetDoc.title;
+        previousStatus = targetDoc.verificationStatus;
+        academicYear = targetDoc.academicYear;
+
+        await this.validateApprovalPreconditions(targetDoc, actorId, action, previousStatus, deptId, user);
+
+        if (action === 'APPROVE') {
+          targetDoc.verificationStatus = 'VERIFIED';
+          targetDoc.reviewRemarks = reason || comments || 'Verified by HOD';
+        } else if (action === 'RETURN_FOR_CORRECTION') {
+          targetDoc.verificationStatus = 'RETURNED_FOR_CORRECTION';
+          targetDoc.reviewRemarks = reason;
+        } else if (action === 'REJECT') {
+          targetDoc.verificationStatus = 'REJECTED';
+          targetDoc.reviewRemarks = reason;
+        }
+        targetDoc.verifiedBy = actorId;
+        targetDoc.verifiedAt = new Date();
+        newStatus = targetDoc.verificationStatus;
+        await targetDoc.save();
+        break;
+      }
+
       case 'LEAVE': {
         targetDoc = await LeaveApplication.findById(recObjId).populate('facultyId');
         if (!targetDoc) throw AppError.notFound('Leave application not found');
@@ -1665,6 +1909,9 @@ export class ApprovalQueueService {
       metadata: {
         meta,
         actionTime: new Date(),
+        ...(delegation
+          ? { delegationId: delegation._id.toString(), delegatedBy: delegation.grantedByName, delegatedByRole: delegation.grantedByRole }
+          : {}),
       },
     });
 

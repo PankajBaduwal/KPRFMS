@@ -6,6 +6,7 @@ import {
   QUARTILES,
   AUTHOR_POSITIONS,
 } from '../models/Publication.js';
+import { claimExtrasSchema } from './research-record.validator.js';
 
 export const publicationSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').trim(),
@@ -72,7 +73,7 @@ export const publicationSchema = z.object({
   ]).default(PUBLICATION_LIFECYCLE_STATUS.PUBLISHED),
   pdfUrl: z.string().optional(),
   pdfFileName: z.string().optional(),
-});
+}).extend(claimExtrasSchema.shape);
 
 export const updatePublicationSchema = publicationSchema.partial();
 

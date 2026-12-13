@@ -167,7 +167,7 @@ export const ConsultancyModal: React.FC<ConsultancyModalProps> = ({
           required
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
           <Input
             label="Role in Consultancy *"
             value={role}
@@ -192,7 +192,7 @@ export const ConsultancyModal: React.FC<ConsultancyModalProps> = ({
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
           <Input
             type="date"
             label="Start Date *"

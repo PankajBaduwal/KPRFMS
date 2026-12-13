@@ -298,7 +298,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
             gap: '1rem',
           }}
         >
@@ -486,7 +486,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
             gap: '1rem',
             marginBottom: '1.75rem',
           }}
@@ -769,7 +769,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 1A. Publication Annual Trends */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem' }}>
@@ -938,7 +938,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 2A. Funding by Agency */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem' }}>
@@ -1107,7 +1107,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 3A. Pie Chart by Status */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem', textAlign: 'center' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem', textAlign: 'left' }}>
@@ -1220,7 +1220,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 4A. Trends by Year & Type */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.75rem' }}>
@@ -1358,7 +1358,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 5A. Conference Trends */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.75rem' }}>
@@ -1479,7 +1479,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 6A. Scholars by Stage */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem' }}>
@@ -1634,7 +1634,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 7A. Projects by Type */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem' }}>
@@ -1820,7 +1820,7 @@ export const InstitutionAnalyticsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.5rem' }}>
                 {/* 8A. Balance Breakdown Cards */}
                 <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', padding: '1rem' }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#172B45', marginBottom: '0.75rem' }}>

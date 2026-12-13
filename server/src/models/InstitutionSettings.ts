@@ -24,6 +24,7 @@ export const OPTIONAL_MODULES = {
   appraisal: { label: 'Appraisal (PBAS)', paths: ['appraisal', 'appraisals'] },
   calendar: { label: 'Calendar sync', paths: ['calendar'] },
   ai: { label: 'AI assistant', paths: ['ai'] },
+  customBuilder: { label: 'Custom fields, activity forms and reports (Enterprise)', paths: ['custom-fields', 'custom-reports', 'custom-activities'] },
 } as const;
 export type OptionalModule = keyof typeof OPTIONAL_MODULES;
 export const OPTIONAL_MODULE_KEYS = Object.keys(OPTIONAL_MODULES) as OptionalModule[];
@@ -71,6 +72,8 @@ export interface IInstitutionSettings extends Document {
   timezone: string;
   enabledModules: OptionalModule[];
   appraisal: AppraisalSettings;
+  /** Who may delegate record verification, and for how long at most */
+  delegationPolicy: { allowHodDelegation: boolean; maxDays: number };
   updatedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -201,6 +204,10 @@ const institutionSettingsSchema = new Schema<IInstitutionSettings>(
       incrementBenchmark: { type: Number, default: 75, min: 0, max: 300 },
       casThreshold: { type: Number, default: 150, min: 0, max: 500 },
       includeFeedback: { type: Boolean, default: true },
+    },
+    delegationPolicy: {
+      allowHodDelegation: { type: Boolean, default: true },
+      maxDays: { type: Number, default: 180, min: 1, max: 730 },
     },
     updatedBy: {
       type: Schema.Types.ObjectId,

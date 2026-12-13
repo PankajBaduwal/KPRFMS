@@ -190,3 +190,42 @@ export { RankingConfig, type IRankingConfig } from './RankingConfig.js';
 export { UploadedFile, type IUploadedFile } from './UploadedFile.js';
 export { FacultyCourse, type IFacultyCourse } from './FacultyCourse.js';
 export { FacultyAchievement, type IFacultyAchievement } from './FacultyAchievement.js';
+export { ActivityForm, ActivityEntry, type IActivityForm, type IActivityEntry } from './ActivityForm.js';
+export {
+  Delegation,
+  type IDelegation,
+  DELEGATION_CAPABILITIES,
+  DELEGABLE_RECORD_TYPES,
+  DELEGATION_STATUS,
+  type DelegableRecordType,
+} from './Delegation.js';
+export { ReportingPeriod, type IReportingPeriod, PERIOD_TYPES, PERIOD_SCHEMES, type PeriodType, type PeriodScheme } from './ReportingPeriod.js';
+export { Student, type IStudent, STUDENT_STATUS, type StudentStatus } from './Student.js';
+export { PartnerInstitution, type IPartnerInstitution, PARTNER_TYPES, type PartnerType, normalizeInstitutionName } from './PartnerInstitution.js';
+export { CanonicalPublication, type ICanonicalPublication, normalizeDoi, normalizeTitle } from './CanonicalPublication.js';
+export { CitationProfile, type ICitationProfile, CITATION_SOURCES, type CitationSource } from './CitationProfile.js';
+export { Prototype, PROTOTYPE_STAGES, PROTOTYPE_DOC_TYPES } from './Prototype.js';
+export { ResearchLink, LINK_SOURCE_KINDS, LINK_OUTCOME_KINDS } from './ResearchLink.js';
+export { OrganisedEvent, EVENT_STATUSES, EVENT_VERIFICATION } from './OrganisedEvent.js';
+export { FacultyCommittee, COMMITTEE_TYPES, COMMITTEE_LEVELS, COMMITTEE_ROLES } from './FacultyCommittee.js';
+export { StudentFeedback, FeedbackScale, FeedbackPolicy } from './StudentFeedback.js';
+export { AppraisalPolicy, METRICS, SCORING_MODES, POLICY_STATUSES } from './AppraisalPolicy.js';
+export { AppraisalScorecard, SCORECARD_STATUSES } from './AppraisalScorecard.js';
+export { AccreditationTemplate, FRAMEWORKS, STARTER_TEMPLATES } from './AccreditationTemplate.js';
+export { ReportSnapshot, SNAPSHOT_KINDS, SNAPSHOT_STATUSES } from './ReportSnapshot.js';
+export { DepartmentTarget } from './DepartmentTarget.js';
+export {
+  IntegrationSetting,
+  INTEGRATION_PROVIDERS,
+  ReminderRule,
+  ReminderLog,
+  REMINDER_KINDS,
+  AutomationState,
+  DataPolicy,
+  DataExport,
+  ErasureRequest,
+  CustomField,
+  CustomFieldValues,
+  CUSTOM_RECORD_TYPES,
+  SavedReport,
+} from './Governance.js';

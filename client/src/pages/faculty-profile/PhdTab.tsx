@@ -57,7 +57,7 @@ export const PhdTab: React.FC<PhdTabProps> = ({ isOwner, profile, setIsAddPhdMod
               </div>
   
               {/* Quick Metrics for Doctoral Guidance */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
                 <div style={{ padding: 'var(--space-2) var(--space-3)', background: 'rgba(99, 102, 241, 0.08)', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid #6366f1' }}>
                   <div style={{ fontSize: '11px', color: '#4338ca', fontWeight: 600, textTransform: 'uppercase' }}>Current Scholars</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-text)' }}>

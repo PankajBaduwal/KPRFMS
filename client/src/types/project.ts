@@ -68,6 +68,9 @@ export interface Project {
   coInvestigators: CoInvestigator[];
   fundingAgency: string;
   fundingType: FundingType;
+  /** Internal seed grant, or sponsored by an outside agency */
+  grantCategory?: 'SPONSORED' | 'SEED';
+  utilisedAmount?: number;
   projectNumber?: string;
   grantNumber?: string;
   sanctionNumber?: string;

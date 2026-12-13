@@ -22,6 +22,7 @@ const INSTITUTION_MODULE_PATHS: Record<string, string[]> = {
   leave: [ROUTES.LEAVES],
   appraisal: [ROUTES.APPRAISALS],
   ai: [ROUTES.AI_ASSISTANT],
+  customBuilder: [`${ROUTES.GOVERNANCE}?tab=builder`, ROUTES.OTHER_ACTIVITIES],
 };
 
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
@@ -34,5 +35,5 @@ export function isHiddenPath(path: string, enabledModules: string[] = []): boole
   const pathname = path.split('?')[0];
   if (!FEATURES.TEACHING && TEACHING_PATHS.some((p) => under(pathname, p))) return true;
   if (!enabledModules.length) return false;
-  return Object.entries(INSTITUTION_MODULE_PATHS).some(([mod, paths]) => !enabledModules.includes(mod) && paths.some((p) => under(pathname, p)));
+  return Object.entries(INSTITUTION_MODULE_PATHS).some(([mod, paths]) => !enabledModules.includes(mod) && paths.some((p) => (p.includes('?') ? path === p : under(pathname, p))));
 }

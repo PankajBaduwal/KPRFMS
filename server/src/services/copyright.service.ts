@@ -18,6 +18,9 @@ import type {
 } from '../validators/copyright.validator.js';
 import { notifyDecision, notifySubmitted } from './workflow-notify.js';
 
+import { resolvePeople, peopleFromNames } from './ipr-people.service.js';
+import { identifierKey } from '../models/linkedPerson.js';
+
 export class CopyrightService {
   private async getFacultyForUser(user: AuthenticatedUser) {
     const faculty = await Faculty.findOne({ userId: user.id });
@@ -25,6 +28,14 @@ export class CopyrightService {
       throw AppError.notFound('Faculty profile not found for the current user.');
     }
     return faculty;
+  }
+
+  /** One record per faculty member per registered work */
+  private async assertNotDuplicate(facultyId: unknown, registrationKey: string, exceptId?: unknown) {
+    const filter: Record<string, unknown> = { facultyId, registrationKey };
+    if (exceptId) filter._id = { $ne: exceptId };
+    const dup = await Copyright.findOne(filter).select('_id title').lean();
+    if (dup) throw new AppError(`You have already recorded this copyright ("${dup.title}").`, 409, 'DUPLICATE_CLAIM', [{ copyrightId: String(dup._id) }]);
   }
 
   private async logAudit(
@@ -52,9 +63,21 @@ export class CopyrightService {
     req?: Request
   ): Promise<ICopyrightDocument> {
     const faculty = await this.getFacultyForUser(user);
+    const claimRole = input.claimRole ?? 'AUTHOR';
+    if (claimRole === 'SUPERVISOR' && !input.contributorLinks?.length) throw AppError.badRequest('Link the student contributors when recording a supervised copyright.');
+    // Contributors are the creators of the work; without a list, the applicants are taken as the creators
+    const people = input.contributorLinks?.length
+      ? await resolvePeople(input.contributorLinks, faculty, claimRole, 'contributor')
+      : peopleFromNames(input.applicants, faculty, claimRole);
+    const registrationKey = identifierKey('IN', input.registrationNumber);
+    await this.assertNotDuplicate(faculty._id, registrationKey);
 
     const copyright = await Copyright.create({
       ...input,
+      claimRole,
+      registrationKey,
+      contributorLinks: people.people,
+      contributorMix: people.mix,
       registrationDate: new Date(input.registrationDate),
       documentUrl: input.documentUrl || undefined,
       facultyId: faculty._id,
@@ -102,6 +125,22 @@ export class CopyrightService {
     }
 
     Object.assign(copyright, input);
+    if (input.contributorLinks || input.claimRole || input.registrationNumber) {
+      const owner = await Faculty.findById(copyright.facultyId).select('name departmentId').lean();
+      if (!owner) throw AppError.notFound('Faculty profile for this copyright was not found.');
+      const role = copyright.claimRole ?? 'AUTHOR';
+      if (input.contributorLinks?.length) {
+        const people = await resolvePeople(input.contributorLinks, owner, role, 'contributor', copyright.contributorLinks);
+        copyright.contributorLinks = people.people;
+        copyright.contributorMix = people.mix;
+      } else if (!copyright.contributorLinks?.length) {
+        const people = peopleFromNames(copyright.applicants, owner, role);
+        copyright.contributorLinks = people.people;
+        copyright.contributorMix = people.mix;
+      }
+      copyright.registrationKey = identifierKey('IN', copyright.registrationNumber);
+      await this.assertNotDuplicate(copyright.facultyId, copyright.registrationKey, copyright._id);
+    }
     await copyright.save();
 
     await this.logAudit(req, user, AUDIT_ACTIONS.COPYRIGHT_UPDATED, {

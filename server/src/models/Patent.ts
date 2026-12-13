@@ -1,5 +1,6 @@
 import { Schema, Document, Types } from 'mongoose';
 import { tenantModel } from '../tenancy/tenantModel.js';
+import { linkedPersonSchema, ILinkedPerson, InventorMix } from './linkedPerson.js';
 
 export const PATENT_STATUS = {
   FILED: 'FILED',
@@ -22,8 +23,19 @@ export const PATENT_VERIFICATION = {
 
 export type PatentVerification = (typeof PATENT_VERIFICATION)[keyof typeof PATENT_VERIFICATION];
 
+export const LICENCE_STATUS = ['NONE', 'UNDER_NEGOTIATION', 'LICENSED', 'COMMERCIALISED'] as const;
+
 export interface IPatentDocument extends Document {
   _id: Types.ObjectId;
+  /** AUTHOR = the faculty member is an inventor; SUPERVISOR = records a student-only patent they supervised */
+  claimRole: 'AUTHOR' | 'SUPERVISOR';
+  /** Jurisdiction + application number, folded; the same patent claimed by several faculty shares it */
+  familyKey?: string;
+  inventorLinks: ILinkedPerson[];
+  inventorMix?: InventorMix;
+  applicants: string[];
+  licenceStatus: (typeof LICENCE_STATUS)[number];
+  technicalReportUrl?: string;
   facultyId: Types.ObjectId;
   userId: Types.ObjectId;
   departmentId: Types.ObjectId;
@@ -49,6 +61,13 @@ export interface IPatentDocument extends Document {
 
 const patentSchema = new Schema<IPatentDocument>(
   {
+    claimRole: { type: String, enum: ['AUTHOR', 'SUPERVISOR'], default: 'AUTHOR' },
+    familyKey: { type: String, index: true },
+    inventorLinks: { type: [linkedPersonSchema], default: [] },
+    inventorMix: { type: String, enum: ['FACULTY_ONLY', 'STUDENT_ONLY', 'FACULTY_STUDENT', 'EXTERNAL_ONLY'] },
+    applicants: { type: [String], default: [] },
+    licenceStatus: { type: String, enum: LICENCE_STATUS, default: 'NONE' },
+    technicalReportUrl: { type: String, trim: true },
     facultyId: {
       type: Schema.Types.ObjectId,
       ref: 'Faculty',

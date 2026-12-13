@@ -83,7 +83,7 @@ export async function buildInstitutionSnapshot(scope: DataScope) {
 
   // Most-published faculty (verified only), for "who published the most" questions
   const topAuthors = await Publication.aggregate([
-    { $match: { ...match(scope), verificationStatus: 'VERIFIED' } },
+    { $match: { ...match(scope), verificationStatus: 'VERIFIED', claimRole: { $ne: 'SUPERVISOR' } } },
     { $group: { _id: '$facultyId', count: { $sum: 1 }, dept: { $first: '$departmentId' } } },
     { $sort: { count: -1 } },
     { $limit: 15 },

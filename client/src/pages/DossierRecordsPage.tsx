@@ -14,10 +14,11 @@ import '../styles/dossier.css';
 
 /**
  * Courses & certifications and achievements: the owner keeps the records and submits them with
- * evidence; the HOD (or Dean / Principal) verifies, returns or rejects. One page serves both.
+ * evidence; the HOD (or Dean / Principal) verifies, returns or rejects. One page serves all three,
+ * including committee service (role, tenure, meetings, activity reports and outcomes).
  */
 
-type Kind = 'courses' | 'achievements';
+type Kind = 'courses' | 'achievements' | 'committees';
 interface Options {
   courseKinds: string[];
   courseCategories: string[];
@@ -25,6 +26,20 @@ interface Options {
   achievementCategories: string[];
   achievementLevels: string[];
   evidenceRequiredAchievements: string[];
+  committeeTypes: string[];
+  committeeLevels: string[];
+  committeeRoles: string[];
+}
+interface Meeting {
+  date: string;
+  attended: boolean;
+  notes?: string;
+  minutesUrl?: string;
+}
+interface CommitteeReport {
+  title: string;
+  date: string;
+  url: string;
 }
 interface Rec {
   _id: string;
@@ -54,6 +69,13 @@ interface Rec {
   endDate?: string;
   role?: string;
   level?: string;
+  // committee
+  committeeType?: string;
+  appointmentReference?: string;
+  responsibilities?: string;
+  meetings?: Meeting[];
+  reports?: CommitteeReport[];
+  outcomes?: string;
 }
 interface Detail extends Rec {
   documents: Array<{ _id: string; title: string; originalFilename: string; mimeType: string; fileSize: number; createdAt: string }>;
@@ -77,15 +99,33 @@ const STATUS_LABEL: Record<string, string> = {
   VERIFIED: 'Verified',
   REJECTED: 'Not accepted',
 };
-const human = (s?: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ') : '');
+/** "MEMBER_SECRETARY" → "Member secretary"; accreditation codes keep their capitals */
+const LABEL_EXCEPTIONS: Record<string, string> = { IQAC: 'IQAC', NAAC: 'NAAC', NBA: 'NBA', NIRF: 'NIRF', INNOVATION_IIC: 'Innovation council (IIC)' };
+const human = (s?: string): string => (s ? (LABEL_EXCEPTIONS[s] ?? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ')) : '');
 const day = (d?: string) => (d ? new Date(d).toLocaleDateString() : '—');
 const toInput = (d?: string) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 const EDITABLE = ['DRAFT', 'RETURNED_FOR_CORRECTION', 'VERIFIED'];
 
 const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; defaultCategory?: string; onClose: () => void; onSaved: () => void }> = ({ kind, options, record, defaultCategory, onClose, onSaved }) => {
   const isCourse = kind === 'courses';
+  const isCommittee = kind === 'committees';
+  const [meetings, setMeetings] = useState<Meeting[]>(() => (record?.meetings ?? []).map((m) => ({ ...m, date: toInput(m.date) })));
+  const [reports, setReports] = useState<CommitteeReport[]>(() => (record?.reports ?? []).map((x) => ({ ...x, date: toInput(x.date) })));
   const [f, setF] = useState<Record<string, string>>((): Record<string, string> => {
     const r = record ?? ({} as Rec);
+    if (isCommittee)
+      return {
+        committeeType: r.committeeType ?? 'IQAC',
+        title: r.title ?? '',
+        level: r.level ?? 'INSTITUTION',
+        role: r.role ?? 'MEMBER',
+        body: r.body ?? '',
+        appointmentReference: r.appointmentReference ?? '',
+        startDate: toInput(r.startDate),
+        endDate: toInput(r.endDate),
+        responsibilities: r.responsibilities ?? '',
+        outcomes: r.outcomes ?? '',
+      };
     return isCourse
       ? {
           kind: r.kind ?? 'COURSE',
@@ -118,8 +158,20 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
   const [docNames, setDocNames] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Evidence already in the vault can serve several records (one appointment order, many committees)
+  const myId = useAuthStore((st) => st.user?.id);
+  const [vault, setVault] = useState<Array<{ _id: string; title: string }> | null>(null);
+  const openVault = async () => {
+    try {
+      const r = await documentService.getDocuments({ ownerId: myId, limit: 100, sortBy: 'createdAt', sortOrder: 'desc' } as any);
+      setVault(r.items.filter((d: any) => String(d.ownerId?._id ?? d.ownerId) === myId).map((d: any) => ({ _id: d._id, title: d.title })));
+    } catch (e) {
+      setError(formatErrorMessage(e, 'Your documents could not be listed.'));
+    }
+  };
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const evidenceNeeded = isCourse || options.evidenceRequiredAchievements.includes(f.category);
+  const evidenceNeeded = isCourse || isCommittee || options.evidenceRequiredAchievements.includes(f.category);
+  const noun = isCourse ? 'course or certification' : isCommittee ? 'committee membership' : 'achievement';
 
   const upload = async (file: File) => {
     setError(null);
@@ -127,7 +179,7 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
     try {
       const doc = await documentService.uploadDocument(
         file,
-        { title: `${isCourse ? 'Certificate' : 'Evidence'}: ${f.title || file.name}`.slice(0, 280), documentType: 'CERTIFICATE' as any, relatedEntityType: isCourse ? 'FACULTY_COURSE' : 'FACULTY_ACHIEVEMENT', relatedEntityId: record?._id },
+        { title: `${isCourse ? 'Certificate' : isCommittee ? 'Appointment order' : 'Evidence'}: ${f.title || file.name}`.slice(0, 280), documentType: 'CERTIFICATE' as any, relatedEntityType: isCourse ? 'FACULTY_COURSE' : isCommittee ? 'FACULTY_COMMITTEE' : 'FACULTY_ACHIEVEMENT', relatedEntityId: record?._id },
         (p) => setUploading(Math.max(p, 1))
       );
       setDocIds((x) => [...x, String(doc._id)]);
@@ -146,6 +198,11 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
       if (isCourse) {
         body.skills = f.skills ? f.skills.split(',').map((s) => s.trim()).filter(Boolean) : [];
         if (f.durationHours) body.durationHours = Number(f.durationHours);
+      }
+      if (isCommittee) {
+        body.meetings = meetings.filter((m) => m.date).map((m) => ({ ...m, notes: m.notes || undefined, minutesUrl: m.minutesUrl || undefined }));
+        body.reports = reports.filter((x) => x.title || x.url);
+        if (record && !f.endDate) body.endDate = null;
       }
       if (record) {
         await apiClient.patch(`/dossier/${kind}/${record._id}`, body);
@@ -183,11 +240,11 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
       </select>
     </label>
   );
-  const canSave = Boolean(f.title?.trim()) && (isCourse ? Boolean(f.provider?.trim() && f.completionDate) : Boolean(f.body?.trim() && f.date));
+  const canSave = Boolean(f.title?.trim()) && (isCommittee ? Boolean(f.startDate) : isCourse ? Boolean(f.provider?.trim() && f.completionDate) : Boolean(f.body?.trim() && f.date));
   const reverify = record?.status === 'VERIFIED';
 
   return (
-    <Modal isOpen onClose={onClose} title={`${record ? 'Edit' : 'Add'} ${isCourse ? 'course or certification' : 'achievement'}`} size="lg">
+    <Modal isOpen onClose={onClose} title={`${record ? 'Edit' : 'Add'} ${noun}`} size="lg">
       <div className="fd-dialog">
         {reverify && <p className="ds-note">This record is verified. Saving a change sends it back to your HOD; the verified version stays on file until the change is approved.</p>}
         {record?.status === 'RETURNED_FOR_CORRECTION' && record.reviewComment && (
@@ -196,7 +253,18 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
           </p>
         )}
         <div className="ds-grid">
-          {isCourse
+          {isCommittee
+            ? [
+                input('title', 'Committee name', 'text', true),
+                select('committeeType', 'Committee type', options.committeeTypes),
+                select('role', 'Your role', options.committeeRoles),
+                select('level', 'Level', options.committeeLevels),
+                input('body', 'Appointed by (e.g. Principal, University)'),
+                input('appointmentReference', 'Appointment order no.'),
+                input('startDate', 'Tenure from', 'date', true),
+                input('endDate', 'Tenure until (empty if continuing)', 'date'),
+              ]
+            : isCourse
             ? [
                 select('kind', 'Type', options.courseKinds),
                 input('title', 'Title', 'text', true),
@@ -222,14 +290,63 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
               ]}
         </div>
         {isCourse && input('skills', 'Skills learned (comma separated)')}
-        <label>
-          Description
-          <textarea rows={3} value={f.description ?? ''} onChange={(e) => set('description', e.target.value)} maxLength={3000} />
-        </label>
+        {isCommittee ? (
+          <>
+            <label>
+              Responsibilities
+              <textarea rows={2} value={f.responsibilities ?? ''} onChange={(e) => set('responsibilities', e.target.value)} maxLength={3000} />
+            </label>
+            <fieldset className="ds-evidence">
+              <strong>Meetings</strong>
+              <span className="fd-muted">Each meeting held during your tenure and whether you attended.</span>
+              {meetings.map((m, i) => (
+                <div key={i} className="ds-line">
+                  <input type="date" aria-label={`Meeting ${i + 1} date`} value={m.date} onChange={(e) => setMeetings((x) => x.map((y, j) => (j === i ? { ...y, date: e.target.value } : y)))} />
+                  <label className="ds-check">
+                    <input type="checkbox" checked={m.attended} onChange={(e) => setMeetings((x) => x.map((y, j) => (j === i ? { ...y, attended: e.target.checked } : y)))} /> Attended
+                  </label>
+                  <input placeholder="Notes" aria-label={`Meeting ${i + 1} notes`} value={m.notes ?? ''} onChange={(e) => setMeetings((x) => x.map((y, j) => (j === i ? { ...y, notes: e.target.value } : y)))} />
+                  <input placeholder="Minutes link" aria-label={`Meeting ${i + 1} minutes link`} value={m.minutesUrl ?? ''} onChange={(e) => setMeetings((x) => x.map((y, j) => (j === i ? { ...y, minutesUrl: e.target.value } : y)))} />
+                  <button type="button" className="ds-link" onClick={() => setMeetings((x) => x.filter((_, j) => j !== i))}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="fd-btn" onClick={() => setMeetings((x) => [...x, { date: '', attended: true }])}>
+                <i className="bi bi-plus" aria-hidden /> Add meeting
+              </button>
+            </fieldset>
+            <fieldset className="ds-evidence">
+              <strong>Activity reports</strong>
+              {reports.map((x, i) => (
+                <div key={i} className="ds-line">
+                  <input placeholder="Report title" aria-label={`Report ${i + 1} title`} value={x.title} onChange={(e) => setReports((r) => r.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)))} />
+                  <input type="date" aria-label={`Report ${i + 1} date`} value={x.date} onChange={(e) => setReports((r) => r.map((y, j) => (j === i ? { ...y, date: e.target.value } : y)))} />
+                  <input placeholder="Link to the report" aria-label={`Report ${i + 1} link`} value={x.url} onChange={(e) => setReports((r) => r.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)))} />
+                  <button type="button" className="ds-link" onClick={() => setReports((r) => r.filter((_, j) => j !== i))}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="fd-btn" onClick={() => setReports((r) => [...r, { title: '', date: '', url: '' }])}>
+                <i className="bi bi-plus" aria-hidden /> Add report
+              </button>
+            </fieldset>
+            <label>
+              Outcomes
+              <textarea rows={2} value={f.outcomes ?? ''} onChange={(e) => set('outcomes', e.target.value)} maxLength={3000} />
+            </label>
+          </>
+        ) : (
+          <label>
+            Description
+            <textarea rows={3} value={f.description ?? ''} onChange={(e) => set('description', e.target.value)} maxLength={3000} />
+          </label>
+        )}
 
         <div className="ds-evidence">
           <strong>Evidence</strong>
-          <span className="fd-muted">{evidenceNeeded ? 'A certificate or letter is required before you can submit this for verification.' : 'Optional for this category.'} Files go to your secure document vault; only you and your reviewers can open them.</span>
+          <span className="fd-muted">{isCommittee ? 'The appointment order is required before you can submit this for verification.' : evidenceNeeded ? 'A certificate or letter is required before you can submit this for verification.' : 'Optional for this category.'} Files go to your secure document vault; only you and your reviewers can open them.</span>
           {docIds.length > 0 && (
             <ul>
               {docIds.map((id) => (
@@ -246,6 +363,37 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
             {uploading ? `Uploading… ${uploading}%` : 'Upload file'}
             <input type="file" accept=".pdf,.png,.jpg,.jpeg" hidden disabled={uploading > 0} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           </label>
+          {vault === null ? (
+            <button type="button" className="fd-btn" onClick={openVault}>
+              Choose from my documents
+            </button>
+          ) : (
+            <span className="d-inline-flex align-items-center gap-2">
+              <label className="visually-hidden" htmlFor="ds-vault">
+                Choose one of your documents
+              </label>
+              <select
+                id="ds-vault"
+                className="form-select form-select-sm w-auto"
+                value=""
+                onChange={(e) => {
+                  const d = vault.find((x) => x._id === e.target.value);
+                  if (!d) return;
+                  setDocIds((x) => (x.includes(d._id) ? x : [...x, d._id]));
+                  setDocNames((n) => ({ ...n, [d._id]: d.title }));
+                }}
+              >
+                <option value="">{vault.length ? 'Choose a document…' : 'You have no documents yet'}</option>
+                {vault
+                  .filter((d) => !docIds.includes(d._id))
+                  .map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.title}
+                    </option>
+                  ))}
+              </select>
+            </span>
+          )}
         </div>
 
         {error && (
@@ -308,6 +456,38 @@ const RecordDetail: React.FC<{ kind: Kind; id: string; onClose: () => void; onCh
           ['Certificate ID', r.certificateId || '—'],
           ['Credential', r.credentialUrl ? <a key="url" href={r.credentialUrl} target="_blank" rel="noreferrer noopener">{r.credentialUrl}</a> : '—'],
           ['Skills', r.skills?.length ? r.skills.join(', ') : '—'],
+        ]
+      : kind === 'committees'
+      ? [
+          ['Committee type', human(r.committeeType)],
+          ['Role', human(r.role)],
+          ['Level', human(r.level)],
+          ['Appointed by', [r.body, r.appointmentReference].filter(Boolean).join(' · ') || '—'],
+          ['Tenure', `${day(r.startDate)} – ${r.endDate ? day(r.endDate) : 'continuing'}`],
+          ['Meetings', r.meetings?.length ? `${r.meetings.filter((m) => m.attended).length} attended of ${r.meetings.length}` : '—'],
+          [
+            'Activity reports',
+            r.reports?.length ? (
+              <ul key="rep" className="ds-plain">
+                {r.reports.map((x, i) => (
+                  <li key={i}>
+                    {/^https?:\/\//i.test(x.url) ? (
+                      <a href={x.url} target="_blank" rel="noreferrer noopener">
+                        {x.title}
+                      </a>
+                    ) : (
+                      x.title
+                    )}{' '}
+                    <span className="fd-muted">({day(x.date)})</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              '—'
+            ),
+          ],
+          ['Responsibilities', r.responsibilities || '—'],
+          ['Outcomes', r.outcomes || '—'],
         ]
       : [
           ['Category', human(r.category)],
@@ -423,6 +603,7 @@ const RecordDetail: React.FC<{ kind: Kind; id: string; onClose: () => void; onCh
 
 export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
   const isCourse = kind === 'courses';
+  const isCommittee = kind === 'committees';
   const role = useAuthStore((s) => s.user?.role);
   const { years } = useAcademicYears();
   const queryClient = useQueryClient();
@@ -468,7 +649,7 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
   };
   const s = stats.data;
   const items = list.data ?? [];
-  const title = isCourse ? 'Courses & Certifications' : category === 'INVITED_TALK' ? 'Invited Talks' : category === 'AWARD' ? 'Awards & Honours' : 'Achievements & Recognition';
+  const title = isCommittee ? 'Committee Service' : isCourse ? 'Courses & Certifications' : category === 'INVITED_TALK' ? 'Invited Talks' : category === 'AWARD' ? 'Awards & Honours' : 'Achievements & Recognition';
 
   return (
     <div className="fd">
@@ -480,6 +661,8 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
               ? `Records of ${items[0]?.facultyName ?? 'this faculty member'}. Only verified records count in reports and rankings.`
               : team
                 ? `Submitted records of ${role === 'HOD' ? 'faculty in your department' : 'faculty across the institution'}. Drafts stay private until their owner submits them; open a record to review it.`
+                : isCommittee
+                ? 'Committees you serve on: your role, tenure, meetings attended, activity reports and outcomes. Attach the appointment order and submit; your HOD verifies it.'
                 : isCourse
                 ? 'Online courses, training programmes and professional certifications you have completed. Attach the certificate and submit; your HOD verifies it.'
                 : 'Awards, honours, memberships, editorial roles, invited talks and responsibilities. Submit each with its evidence for verification.'}
@@ -503,7 +686,7 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
           )}
           {!facultyId && !team && isFaculty && options.data && (
             <button type="button" className="fd-btn fd-primary" onClick={() => setEditing(null)}>
-              <i className="bi bi-plus-lg" aria-hidden /> Add {isCourse ? 'course' : 'achievement'}
+              <i className="bi bi-plus-lg" aria-hidden /> Add {isCourse ? 'course' : isCommittee ? 'committee' : 'achievement'}
             </button>
           )}
         </div>
@@ -581,7 +764,7 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
                 ))}
               </select>
             </>
-          ) : (
+          ) : isCommittee ? null : (
             <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
               <option value="">All categories</option>
               {(options.data?.achievementCategories ?? []).map((k) => (
@@ -598,8 +781,8 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
               <tr>
                 {team && <th>Faculty</th>}
                 <th>Title</th>
-                <th>{isCourse ? 'Provider' : 'Body'}</th>
-                <th>{isCourse ? 'Type' : 'Category'}</th>
+                <th>{isCourse ? 'Provider' : isCommittee ? 'Role' : 'Body'}</th>
+                <th>{isCourse || isCommittee ? 'Type' : 'Category'}</th>
                 <th>Date</th>
                 {isCourse && <th className="num">Hours</th>}
                 <th>Evidence</th>
@@ -635,11 +818,11 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
                     <button type="button" className="ds-title" onClick={() => setViewing(r._id)}>
                       {r.title}
                     </button>
-                    <div className="fd-muted">{isCourse ? human(r.category) : r.role || human(r.level)}</div>
+                    <div className="fd-muted">{isCourse ? human(r.category) : isCommittee ? human(r.level) : r.role || human(r.level)}</div>
                   </td>
-                  <td>{isCourse ? [r.provider, r.platform].filter(Boolean).join(' · ') : r.body}</td>
-                  <td>{human(isCourse ? r.kind : r.category)}</td>
-                  <td className="fd-dates">{day(isCourse ? r.completionDate : r.date)}</td>
+                  <td>{isCourse ? [r.provider, r.platform].filter(Boolean).join(' · ') : isCommittee ? human(r.role) : r.body}</td>
+                  <td>{human(isCourse ? r.kind : isCommittee ? r.committeeType : r.category)}</td>
+                  <td className="fd-dates">{isCommittee ? `${day(r.startDate)} – ${r.endDate ? day(r.endDate) : 'now'}` : day(isCourse ? r.completionDate : r.date)}</td>
                   {isCourse && <td className="num">{r.durationHours ?? '—'}</td>}
                   <td>{r.documentIds?.length ? <i className="bi bi-paperclip" aria-label="Evidence attached" /> : <span className="fd-muted">—</span>}</td>
                   <td>
@@ -652,7 +835,7 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
         </div>
       </section>
 
-      {editing !== undefined && options.data && <RecordForm kind={kind} options={options.data} record={editing} defaultCategory={isCourse ? undefined : category} onClose={() => setEditing(undefined)} onSaved={refresh} />}
+      {editing !== undefined && options.data && <RecordForm kind={kind} options={options.data} record={editing} defaultCategory={isCourse || isCommittee ? undefined : category} onClose={() => setEditing(undefined)} onSaved={refresh} />}
       {viewing && (
         <RecordDetail
           kind={kind}
@@ -671,3 +854,4 @@ export const DossierRecordsPage: React.FC<{ kind: Kind }> = ({ kind }) => {
 
 export const CoursesPage: React.FC = () => <DossierRecordsPage kind="courses" />;
 export const AchievementsPage: React.FC = () => <DossierRecordsPage kind="achievements" />;
+export const CommitteesPage: React.FC = () => <DossierRecordsPage kind="committees" />;

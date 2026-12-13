@@ -2,21 +2,24 @@ import React from 'react';
 import type { FacultyProfile } from '../types/faculty';
 import { Badge } from './Badge';
 import { InstitutionName } from './InstitutionName';
+import { menteeCount } from '../utils/facultyFigures';
 
 interface FacultyProfileHeaderProps {
   profile: FacultyProfile;
   actions?: React.ReactNode;
+  /** Opens a profile tab; when given, each summary figure links to its tab */
+  onOpenTab?: (tab: string) => void;
 }
 
-export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ profile, actions }) => {
+const words = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+
+export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ profile, actions, onOpenTab }) => {
   // Compute metrics cleanly
   const publicationsCount = profile.publications?.length || 0;
   const fundedProjectsCount = profile.fundedProjects?.length || 0;
   const studentProjectsCount = profile.studentProjects?.length || 0;
-  const totalProjectsCount = fundedProjectsCount + studentProjectsCount;
   const phdScholarsCount = profile.phdScholars?.length || 0;
-  const studentsMentoredCount =
-    profile.studentMentoring?.reduce((acc, curr) => acc + (curr.studentCount || 0), 0) || 0;
+  const studentsMentoredCount = menteeCount(profile);
   const conferencesCount = profile.conferences?.length || 0;
   const patentsCount = profile.patents?.length || 0;
   const teachingExpYears =
@@ -25,6 +28,17 @@ export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ prof
       ?.filter((e) => e.roleType === 'TEACHING')
       .reduce((acc, curr) => acc + (curr.totalYears || 0), 0) ||
     0;
+
+  const tiles = [
+    { label: 'Experience', value: teachingExpYears > 0 ? `${teachingExpYears.toFixed(1)}y` : '—', icon: 'bi-briefcase', tab: 'academic', title: 'Total teaching experience' },
+    { label: 'Publications', value: publicationsCount, icon: 'bi-journal-bookmark', tab: 'publications', title: 'Publications on record' },
+    { label: 'Conferences', value: conferencesCount, icon: 'bi-megaphone', tab: 'publications', title: 'Conference papers and proceedings' },
+    { label: 'Funded projects', value: fundedProjectsCount, icon: 'bi-cash-stack', tab: 'projects', title: 'Funded research projects and grants' },
+    { label: 'Patents', value: patentsCount, icon: 'bi-lightbulb', tab: 'research', title: 'Patents and intellectual property' },
+    { label: 'PhD scholars', value: phdScholarsCount, icon: 'bi-mortarboard', tab: 'phd', title: 'Doctoral scholars supervised, including completed' },
+    { label: 'Student projects', value: studentProjectsCount, icon: 'bi-kanban', tab: 'students', title: 'Student projects guided' },
+    { label: 'Mentees', value: studentsMentoredCount, icon: 'bi-people', tab: 'students', title: 'Students assigned for mentoring' },
+  ];
 
   const getVerificationBadgeVariant = (status: string) => {
     switch (status) {
@@ -50,23 +64,17 @@ export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ prof
 
   return (
     <div className="faculty-dossier-card" role="region" aria-label="Faculty Dossier Summary">
-      {/* Institutional Dossier Stamp */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+      {/* Institutional dossier stamp */}
+      <div style={{ marginBottom: 'var(--space-3)' }}>
         <div className="dossier-meta-stamp">
           <i className="bi bi-shield-check" aria-hidden="true" />
           <span><InstitutionName short fallback="Faculty" /> Faculty Dossier &bull; Official Employee Record</span>
-        </div>
-        <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-          Record Status:{' '}
-          <strong style={{ color: 'var(--color-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            {profile.employment?.employmentType || 'REGULAR'}
-          </strong>
         </div>
       </div>
 
       {/* Top Identity Row */}
       <div className="faculty-dossier-header-grid">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap', minWidth: 0, flex: '1 1 500px' }}>
+        <div className="dossier-identity" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap', minWidth: 0, flex: '1 1 500px' }}>
           {/* Photo Frame */}
           <div className="faculty-photo-frame" title={`${profile.name} Photo`}>
             {profile.profilePhoto ? (
@@ -87,7 +95,7 @@ export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ prof
               <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--color-primary, #142B4A)', margin: 0, wordBreak: 'break-word', letterSpacing: '-0.02em' }}>
                 {profile.name}
               </h1>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', maxWidth: '100%' }}>
                 <Badge
                   variant={getVerificationBadgeVariant(profile.verificationStatus)}
                   role="status"
@@ -104,11 +112,12 @@ export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ prof
                     aria-hidden="true"
                     style={{ marginRight: 4 }}
                   />
-                  <span>{profile.verificationStatus}</span>
+                  <span>{words(profile.verificationStatus || 'PENDING')}</span>
                 </Badge>
                 {profile.employment?.probationStatus === 'CONFIRMED' && (
                   <Badge variant="success">Confirmed</Badge>
                 )}
+                <Badge variant="neutral">{words(profile.employment?.employmentType || 'REGULAR')}</Badge>
               </div>
             </div>
 
@@ -152,75 +161,28 @@ export const FacultyProfileHeader: React.FC<FacultyProfileHeaderProps> = ({ prof
         {actions && <div style={{ flexShrink: 0, alignSelf: 'flex-start' }}>{actions}</div>}
       </div>
 
-      {/* Comprehensive 8-Dimensional Scholarly Metrics Strip */}
-      <div style={{ marginTop: 'var(--space-4)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--color-border, #e2e8f0)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--space-2)' }}>
-          <div className="dossier-summary-tile" title="Total Teaching Experience">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Experience</span>
-              <i className="bi bi-briefcase dossier-summary-tile-icon" aria-hidden="true" />
+      {/* Summary figures; each opens its tab */}
+      <div className="dossier-summary-strip">
+        {tiles.map((t) => {
+          const body = (
+            <>
+              <div className="dossier-summary-tile-top">
+                <span className="dossier-summary-tile-label">{t.label}</span>
+                <i className={`bi ${t.icon} dossier-summary-tile-icon`} aria-hidden="true" />
+              </div>
+              <span className="dossier-summary-tile-val">{t.value}</span>
+            </>
+          );
+          return onOpenTab ? (
+            <button key={t.label} type="button" className="dossier-summary-tile is-link" title={t.title} onClick={() => onOpenTab(t.tab)}>
+              {body}
+            </button>
+          ) : (
+            <div key={t.label} className="dossier-summary-tile" title={t.title}>
+              {body}
             </div>
-            <span className="dossier-summary-tile-val">
-              {teachingExpYears > 0 ? `${teachingExpYears.toFixed(1)}y` : '—'}
-            </span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Verified Publications">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Publications</span>
-              <i className="bi bi-journal-bookmark dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{publicationsCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Funded research projects plus student projects guided">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">All Projects</span>
-              <i className="bi bi-folder2-open dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{totalProjectsCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Assigned Mentees">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Mentees</span>
-              <i className="bi bi-people dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{studentsMentoredCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Funded Research Grants">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Funded Grants</span>
-              <i className="bi bi-cash-stack dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{fundedProjectsCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="All doctoral scholars supervised, including completed">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">PhD Scholars</span>
-              <i className="bi bi-mortarboard dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{phdScholarsCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Conferences & Proceedings">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Conferences</span>
-              <i className="bi bi-megaphone dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{conferencesCount}</span>
-          </div>
-
-          <div className="dossier-summary-tile" title="Patents & Intellectual Property">
-            <div className="dossier-summary-tile-top">
-              <span className="dossier-summary-tile-label">Patents</span>
-              <i className="bi bi-lightbulb dossier-summary-tile-icon" aria-hidden="true" />
-            </div>
-            <span className="dossier-summary-tile-val">{patentsCount}</span>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </div>
   );

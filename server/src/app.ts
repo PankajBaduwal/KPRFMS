@@ -18,6 +18,9 @@ import platformPublicRoutes from './platform/routes/public.routes.js';
 import { resolveSlugTenant } from './tenancy/resolveSlugTenant.js';
 import { requireTenant } from './tenancy/context.js';
 import { tenantUploadsRoot } from './tenancy/files.js';
+import { readStoredFile } from './utils/fileCrypto.js';
+import fs from 'fs';
+import path from 'path';
 import platformAuthRoutes from './platform/routes/auth.routes.js';
 import platformAdminRoutes from './platform/routes/admin.routes.js';
 import { fileAccessService } from './services/file-access.service.js';
@@ -89,19 +92,7 @@ app.use(csrfProtection);
 // 9. Legacy uploaded files (faculty certificates, evidence) — authenticated users only.
 // Secure private documents are handled in /api/documents
 // Each institution's files are served only from its own folder (institution from the session)
-const uploadServers = new Map<string, express.RequestHandler>();
-const uploadsStaticOptions: Parameters<typeof express.static>[1] = {
-  dotfiles: 'deny',
-  index: false,
-  setHeaders: (res, filePath) => {
-    // Defense in depth: even if a non-document slipped in, it can never run as a page
-    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    if (!/\.(pdf|png|jpe?g)$/i.test(filePath)) {
-      res.setHeader('Content-Disposition', 'attachment');
-    }
-  },
-};
+const UPLOAD_TYPES: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 app.use('/uploads', requireAuth, async (req, res, next) => {
   const { code } = requireTenant();
   // Only the owner, their HOD, and the Dean/Principal/Admin may open a file (others: 404)
@@ -112,20 +103,31 @@ app.use('/uploads', requireAuth, async (req, res, next) => {
     } catch {
       rel = ''; // malformed escape: treated as not found
     }
-    if (!rel || !(await fileAccessService.canOpen(rel, (req as AuthenticatedRequest).user!))) {
-      res.status(404).json({ success: false, message: 'File not found.' });
+    const notFound = () => res.status(404).json({ success: false, message: 'File not found.' });
+    if (!rel || rel.split('/').some((part) => part.startsWith('.')) || !(await fileAccessService.canOpen(rel, (req as AuthenticatedRequest).user!))) {
+      notFound();
       return;
     }
+    // Never outside this institution's folder
+    const root = path.resolve(tenantUploadsRoot(code));
+    const abs = path.resolve(root, rel);
+    if (!abs.startsWith(root + path.sep) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      notFound();
+      return;
+    }
+    // Files are encrypted at rest; older plain files are served as they are
+    const body = await readStoredFile(abs);
+    const ext = path.extname(abs).toLowerCase();
+    // Defense in depth: even if a non-document slipped in, it can never run as a page
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', UPLOAD_TYPES[ext] ?? 'application/octet-stream');
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!/\.(pdf|png|jpe?g)$/i.test(abs)) res.setHeader('Content-Disposition', 'attachment');
+    res.status(200).send(body);
   } catch (error) {
     next(error);
-    return;
   }
-  let serve = uploadServers.get(code);
-  if (!serve) {
-    serve = express.static(tenantUploadsRoot(code), uploadsStaticOptions);
-    uploadServers.set(code, serve);
-  }
-  serve(req, res, next);
 });
 
 // 10. API Routes

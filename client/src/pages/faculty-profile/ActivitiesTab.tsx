@@ -555,7 +555,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({ deleteActMutation,
             </div>
   
             {/* 4. Awards & Professional Society Memberships */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-6)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 'var(--space-6)' }}>
               <div className="card-custom">
                 <h3 className="card-title">Awards & Honors</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>

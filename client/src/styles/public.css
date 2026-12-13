@@ -598,7 +598,7 @@
 
 /* ---------------------------------------------------------------- Responsive */
 @media (max-width: 1000px) {
-  .pub-hero-grid { grid-template-columns: 1fr; gap: 40px; }
+  .pub-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .pub-browser { transform: none; }
   .pub-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -634,9 +634,9 @@
   .pub-feature-grid,
   .pub-steps,
   .pub-security-grid,
-  .pub-footer-grid { grid-template-columns: 1fr; }
+  .pub-footer-grid { grid-template-columns: minmax(0, 1fr); }
   .pub-steps::before { display: none; }
-  .pub-roles { grid-template-columns: 1fr; }
+  .pub-roles { grid-template-columns: minmax(0, 1fr); }
   .pub-role-tabs { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
   .pub-role-tabs button { white-space: nowrap; }
   .pub-role-panel { padding: 22px; }
@@ -667,7 +667,7 @@
 /* Institutions Showcase */
 .pub-inst-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 1.5rem;
 }
 
@@ -741,7 +741,7 @@
 /* Analytics section */
 .pub-analytics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -1018,7 +1018,7 @@
 
 @media (max-width: 860px) {
   .pub-role-body-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1361,7 +1361,7 @@
 
 @media (max-width: 500px) {
   .compliance-pillars-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

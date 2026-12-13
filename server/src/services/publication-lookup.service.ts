@@ -1,6 +1,7 @@
 import { Publication, PUBLICATION_TYPES, AUTHOR_POSITIONS, type PublicationType, type AuthorPosition } from '../models/Publication.js';
 import { AppError } from '../utils/AppError.js';
 import { PRODUCT_NAME } from '../config/brand.js';
+import { integrationService } from './integration.service.js';
 
 /**
  * Fills publication details from public scholarly registries instead of typing them:
@@ -143,6 +144,7 @@ export const publicationLookupService = {
   async byDoi(input: string, facultyName?: string): Promise<DoiLookupResult> {
     const doi = normalizeDoi(input);
     if (!doi) throw AppError.badRequest('Enter a DOI like 10.1109/ACCESS.2024.1234567 (or a https://doi.org/… link).');
+    await integrationService.consume('CROSSREF');
     const data = await fetchJson(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 'Crossref');
     if (!data?.message) throw AppError.notFound('No publication found for this DOI. Check it, or fill the form manually.');
     return mapCrossrefWork(data.message, facultyName);
@@ -152,6 +154,7 @@ export const publicationLookupService = {
   async byOrcid(input: string, userId: string) {
     const orcid = normalizeOrcid(input);
     if (!orcid) throw AppError.badRequest('Enter an ORCID iD like 0000-0002-1825-0097.');
+    await integrationService.consume('ORCID');
     const data = await fetchJson(`https://pub.orcid.org/v3.0/${orcid}/works`, 'ORCID');
     if (!data) throw AppError.notFound('No public ORCID record found for this iD.');
 

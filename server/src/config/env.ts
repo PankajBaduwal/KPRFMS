@@ -19,6 +19,9 @@ const envSchema = z.object({
   PUBLIC_API_URL: z.string().optional(),
   // Encrypts two-factor secrets at rest. Keep it stable: changing it turns off everyone's two-factor
   TWO_FACTOR_KEY: z.string().optional(),
+  // Encrypts uploaded files at rest. Falls back to a key derived from TWO_FACTOR_KEY. Keep it
+  // stable and backed up: files saved under one key cannot be opened with another
+  FILE_ENCRYPTION_KEY: z.string().optional(),
   // One-click sign-in to accounts tagged isDemo. Off unless set to true (only for demonstration sites)
   DEMO_LOGIN_ENABLED: z
     .string()

@@ -13,9 +13,29 @@ export const ACTIVITY_TYPES = {
   WEBINAR: 'WEBINAR',
   TRAINING: 'TRAINING',
   TECHNICAL_EVENT: 'TECHNICAL_EVENT',
+  INVITED_TALK: 'INVITED_TALK',
 } as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[keyof typeof ACTIVITY_TYPES];
+
+/** What the faculty member did at the event: kept apart so each role can be counted on its own */
+export const PARTICIPATION_ROLES = ['ATTENDED', 'PRESENTED', 'ORGANISED', 'RESOURCE_PERSON'] as const;
+export type ParticipationRole = (typeof PARTICIPATION_ROLES)[number];
+export const ACTIVITY_LEVELS = ['DEPARTMENT', 'INSTITUTION', 'STATE', 'NATIONAL', 'INTERNATIONAL'] as const;
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
+
+/**
+ * The role for records that only have the older free-text participation type or role
+ * ("Resource Person", "Coordinator", "Presented Paper", "Participant" ...).
+ */
+export function roleFromLegacy(r: { activityType?: string; participationType?: string | null; role?: string | null; paperPresented?: boolean }): ParticipationRole {
+  const t = `${r.participationType ?? ''} ${r.role ?? ''}`.toLowerCase();
+  if (/resource|keynote|invited|speaker|chief guest|guest lecture|judge|panel|session chair|chair/.test(t)) return 'RESOURCE_PERSON';
+  if (/organi[sz]|coordinat|convener|convenor|organising|host/.test(t)) return 'ORGANISED';
+  if (/present|paper|poster|author/.test(t) || r.paperPresented) return 'PRESENTED';
+  if (r.activityType === 'INVITED_TALK') return 'RESOURCE_PERSON';
+  return 'ATTENDED';
+}
 
 export const ACTIVITY_STATUS = {
   DRAFT: 'DRAFT',
@@ -74,6 +94,18 @@ export interface IAcademicActivityDoc extends Document {
 
   // FDP / STTP specific
   mode?: ActivityMode;
+
+  /** Attended, presented, organised or resource person */
+  participationRole?: ParticipationRole;
+  /** Every role held at a shared organised event (e.g. organiser and resource person) */
+  eventRoles?: ParticipationRole[];
+  level?: ActivityLevel;
+  /** Attendance or organisation report */
+  reportUrl?: string;
+  /** The shared organised-event record this entry comes from */
+  eventId?: Types.ObjectId;
+  /** SELF: entered by the faculty member. EVENT: added from a verified organised event */
+  source?: 'SELF' | 'EVENT';
 
   // Certificate / Document
   certificateUrl?: string;
@@ -179,6 +211,13 @@ const academicActivitySchema = new Schema<IAcademicActivityDoc>(
       enum: Object.values(ACTIVITY_MODES),
       default: ACTIVITY_MODES.OFFLINE,
     },
+
+    participationRole: { type: String, enum: PARTICIPATION_ROLES, index: true },
+    eventRoles: { type: [String], enum: PARTICIPATION_ROLES, default: undefined },
+    level: { type: String, enum: ACTIVITY_LEVELS },
+    reportUrl: { type: String, trim: true, maxlength: 500 },
+    eventId: { type: Schema.Types.ObjectId, ref: 'OrganisedEvent', index: true },
+    source: { type: String, enum: ['SELF', 'EVENT'], default: 'SELF' },
 
     // Certificate / Document
     certificateUrl: { type: String, trim: true },

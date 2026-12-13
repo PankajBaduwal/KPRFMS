@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { readStoredFile, writeEncryptedFile } from '../utils/fileCrypto.js';
 import path from 'path';
 import crypto from 'crypto';
 import { Readable } from 'stream';
@@ -52,8 +53,8 @@ export class LocalStorageProvider implements IStorageProvider {
     // Compute SHA-256
     const hash = crypto.createHash('sha256').update(data).digest('hex');
 
-    // Write file
-    await fs.promises.writeFile(fullPath, data);
+    // Write the file encrypted at rest (the hash and size describe the real content)
+    await writeEncryptedFile(fullPath, data, 'w');
 
     return {
       storedFilename: safeFilename,
@@ -71,7 +72,7 @@ export class LocalStorageProvider implements IStorageProvider {
     if (!fs.existsSync(fullPath)) {
       throw AppError.notFound('Requested secure document file does not exist on storage.');
     }
-    return fs.createReadStream(fullPath);
+    return Readable.from(await readStoredFile(fullPath));
   }
 
   /**
@@ -82,7 +83,7 @@ export class LocalStorageProvider implements IStorageProvider {
     if (!fs.existsSync(fullPath)) {
       throw AppError.notFound('Requested secure document file does not exist on storage.');
     }
-    return fs.promises.readFile(fullPath);
+    return readStoredFile(fullPath);
   }
 
   /**

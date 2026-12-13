@@ -1,4 +1,4 @@
-import fs from 'fs/promises';
+import { readStoredFile as readDecrypted } from '../../utils/fileCrypto.js';
 import path from 'path';
 import { Request } from 'express';
 import { Types } from 'mongoose';
@@ -60,7 +60,7 @@ async function readStoredFile(url?: string): Promise<{ mimeType: string; data: s
   const mimeType = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[ext];
   if (!mimeType) return null;
   try {
-    const buffer = await fs.readFile(filePath);
+    const buffer = await readDecrypted(filePath);
     if (buffer.length > MAX_PROOF_BYTES) return null;
     return { mimeType, data: buffer.toString('base64') };
   } catch {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { copyrightExtrasSchema } from './research-record.validator.js';
 import { COPYRIGHT_VERIFICATION } from '../models/Copyright.js';
 
 export const copyrightSchema = z.object({
@@ -35,7 +36,7 @@ export const copyrightSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{4}-\d{4}$/, 'Academic year must be in format YYYY-YYYY (e.g. 2024-2025)'),
-});
+}).extend(copyrightExtrasSchema.shape);
 
 export const updateCopyrightSchema = copyrightSchema.partial();
 

@@ -234,6 +234,7 @@ export const MASTER_CATEGORIES = {
   ACTIVITY_TYPE: 'ACTIVITY_TYPE',
   LEAVE_TYPE: 'LEAVE_TYPE',
   APPRAISAL_CRITERIA: 'APPRAISAL_CRITERIA',
+  FACULTY_CATEGORY: 'FACULTY_CATEGORY',
 } as const;
 
 export const MASTER_CATEGORY_LABELS: Record<string, string> = {
@@ -243,6 +244,7 @@ export const MASTER_CATEGORY_LABELS: Record<string, string> = {
   ACTIVITY_TYPE: 'Activity Types',
   LEAVE_TYPE: 'Leave Types',
   APPRAISAL_CRITERIA: 'Appraisal Criteria',
+  FACULTY_CATEGORY: 'Faculty Categories',
 };
 
 export const DEGREE_LEVELS = {

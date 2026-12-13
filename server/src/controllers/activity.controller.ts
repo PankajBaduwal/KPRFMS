@@ -1,4 +1,5 @@
 import type { Response, NextFunction } from 'express';
+import { customBuilderService } from '../services/custom-builder.service.js';
 import { activityService } from '../services/activity.service.js';
 import {
   activitySchema,
@@ -38,6 +39,7 @@ export class ActivityController {
   async submit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const remarks = req.body?.remarks as string | undefined;
+      await customBuilderService.assertRequiredFilled('ACADEMIC_ACTIVITY', req.params.id as string);
       const activity = await activityService.submitActivity(
         req.params.id as string,
         req.user!,

@@ -1,6 +1,6 @@
 import multer from 'multer';
+import { writeEncryptedFileSync } from '../utils/fileCrypto.js';
 import path from 'path';
-import fs from 'fs';
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { AppError } from '../utils/AppError.js';
 import { validateUploadedFile } from '../utils/fileSecurity.js';
@@ -38,7 +38,7 @@ async function persistValidatedUpload(req: Request, _res: Response, next: NextFu
 
     const validated = validateUploadedFile(file.buffer, file.originalname, mime, LEGACY_MAX_BYTES);
     const dir = uploadDir();
-    fs.writeFileSync(path.join(dir, validated.safeStoredFilename), file.buffer, { flag: 'wx' });
+    writeEncryptedFileSync(path.join(dir, validated.safeStoredFilename), file.buffer);
     await fileAccessService.recordUpload(`documents/${validated.safeStoredFilename}`, (req as AuthenticatedRequest).user);
 
     // Controllers read these fields to build the public /uploads URL

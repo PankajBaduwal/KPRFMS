@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PATENT_STATUS, PATENT_VERIFICATION } from '../models/Patent.js';
+import { patentExtrasSchema } from './research-record.validator.js';
 
 export const patentSchema = z.object({
   title: z
@@ -23,9 +24,7 @@ export const patentSchema = z.object({
           .filter(Boolean)
       ),
     ])
-    .refine((val) => val.length > 0, {
-      message: 'At least one inventor is required',
-    }),
+    .optional(),
   filingDate: z.string().or(z.date()),
   publicationDate: z.string().or(z.date()).optional().nullable(),
   grantDate: z.string().or(z.date()).optional().nullable(),
@@ -44,7 +43,7 @@ export const patentSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{4}-\d{4}$/, 'Academic year must be in format YYYY-YYYY (e.g. 2024-2025)'),
-});
+}).extend(patentExtrasSchema.shape);
 
 export const updatePatentSchema = patentSchema.partial();
 

@@ -433,7 +433,7 @@ export const AppraisalManagementPage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
           gap: '1rem',
           marginBottom: '1.5rem',
         }}
@@ -1342,7 +1342,7 @@ export const AppraisalManagementPage: React.FC = () => {
             <div className="loading-bar" role="progressbar" aria-label="Refreshing appraisal statistics" style={{ marginBottom: '1rem' }} />
           )}
           {stats && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
               <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total Dossiers</span>
                 <h3 style={{ margin: '4px 0 0', fontSize: '1.75rem', fontWeight: 800 }}>{stats.total}</h3>
@@ -1372,7 +1372,7 @@ export const AppraisalManagementPage: React.FC = () => {
               <h4 style={{ margin: '0 0 1rem', fontSize: '1.05rem', fontWeight: 700 }}>
                 Accredited Grade Distributions (Based on Final Evaluation)
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: '1rem' }}>
                 <div style={{ padding: '1rem', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.08)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#2864A5' }}>Outstanding (A++)</div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#2864A5', marginTop: '4px' }}>

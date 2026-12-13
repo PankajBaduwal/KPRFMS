@@ -42,6 +42,12 @@ export type AuthorPosition =
   | 'CO_AUTHOR';
 
 export interface Publication {
+  /** The shared record of the paper (one per paper, linked to every author's entry) */
+  canonicalId?: string;
+  /** SUPERVISOR: a supervised student-only paper, not counted as the supervisor's own */
+  claimRole?: 'AUTHOR' | 'SUPERVISOR';
+  /** Returned when a publication is first recorded */
+  sharedRecord?: { canonicalId: string; linkedToExisting: boolean; possibleDuplicates: number };
   _id: string;
   facultyId: {
     _id: string;

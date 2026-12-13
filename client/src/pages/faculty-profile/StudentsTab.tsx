@@ -31,7 +31,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ isOwner, profile, setE
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
                 gap: 'var(--space-4)',
               }}
             >
@@ -362,7 +362,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ isOwner, profile, setE
               </div>
   
               {/* Quick Metrics for Guided Projects */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
                 <div style={{ padding: 'var(--space-2) var(--space-3)', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid #2E9461' }}>
                   <div style={{ fontSize: '11px', color: '#1E7A4C', fontWeight: 600, textTransform: 'uppercase' }}>Completed</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-text)' }}>

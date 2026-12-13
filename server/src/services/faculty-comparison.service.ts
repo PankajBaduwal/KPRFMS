@@ -242,7 +242,8 @@ export class FacultyComparisonService {
     if (verifiedOnly) pubMatch.verificationStatus = 'VERIFIED';
 
     const pubAgg = await Publication.aggregate([
-      { $match: pubMatch },
+      // Supervised student papers are not the supervisor's own
+      { $match: { ...pubMatch, claimRole: { $ne: 'SUPERVISOR' } } },
       {
         $group: {
           _id: '$facultyId',

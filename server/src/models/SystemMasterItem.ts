@@ -8,7 +8,19 @@ export const MASTER_CATEGORIES = {
   ACTIVITY_TYPE: 'ACTIVITY_TYPE',
   LEAVE_TYPE: 'LEAVE_TYPE',
   APPRAISAL_CRITERIA: 'APPRAISAL_CRITERIA',
+  /** Employment category of a faculty member: regular, contract, visiting, adjunct ... */
+  FACULTY_CATEGORY: 'FACULTY_CATEGORY',
 } as const;
+
+/** Suggested faculty categories an institution can load and then edit. */
+export const DEFAULT_FACULTY_CATEGORIES: Array<{ code: string; name: string; description: string }> = [
+  { code: 'REGULAR', name: 'Regular', description: 'Permanent, full-time faculty' },
+  { code: 'CONTRACT', name: 'Contract', description: 'Full-time faculty on a fixed-term contract' },
+  { code: 'VISITING', name: 'Visiting', description: 'Visiting faculty' },
+  { code: 'ADJUNCT', name: 'Adjunct', description: 'Adjunct faculty' },
+  { code: 'PROFESSOR_OF_PRACTICE', name: 'Professor of Practice', description: 'Industry expert appointed as Professor of Practice' },
+  { code: 'EMERITUS', name: 'Emeritus', description: 'Emeritus professor' },
+];
 
 export type MasterCategory = (typeof MASTER_CATEGORIES)[keyof typeof MASTER_CATEGORIES];
 

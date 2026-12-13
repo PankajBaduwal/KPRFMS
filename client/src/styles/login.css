@@ -378,7 +378,7 @@
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .login-split-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
   }
 
@@ -437,7 +437,7 @@
 }
 @media (max-width: 600px) {
   .register-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .register-password-toggle {
@@ -712,7 +712,7 @@
 
 @media (max-width: 960px) {
   .register-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   /* On narrow screens the form comes first; the explainer follows it */
   .register-brand {
@@ -721,7 +721,7 @@
 }
 @media (max-width: 600px) {
   .register-password-rules {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1006,7 +1006,7 @@
 
 @media (max-width: 900px) {
   .login-split-layout,
-  .register-layout { grid-template-columns: 1fr; }
+  .register-layout { grid-template-columns: minmax(0, 1fr); }
   .login-brand-panel { padding: 28px 24px; gap: 18px; }
   .login-brand-title { font-size: 1.5rem; }
   .login-brand-desc { margin-bottom: 0; }

@@ -268,7 +268,7 @@ export const FacultyAllocationModal: React.FC<FacultyAllocationModalProps> = ({
         )}
 
         {/* Faculty and Subject Selectors */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <Select
             label="Faculty Member *"
             value={selectedFacultyId}
@@ -301,7 +301,7 @@ export const FacultyAllocationModal: React.FC<FacultyAllocationModalProps> = ({
         </div>
 
         {/* Section, Semester & Academic Year */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <Input
             label="Section *"
             value={section}
@@ -379,7 +379,7 @@ export const FacultyAllocationModal: React.FC<FacultyAllocationModalProps> = ({
         </div>
 
         {/* Special Responsibilities (Lab & Coordinator) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           {/* Lab In-Charge */}
           <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-bg-primary)' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>

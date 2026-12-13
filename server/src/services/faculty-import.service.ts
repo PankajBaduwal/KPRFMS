@@ -123,7 +123,7 @@ export interface ImportActor {
 const normalizeHeader = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
 
 /** Plain text of a cell, whatever exceljs gives back (hyperlinks, rich text, formulas, numbers). */
-function cellText(value: ExcelJS.CellValue): string {
+export function cellText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'object') {
     if ('text' in value && typeof value.text === 'string') return value.text.trim();
@@ -134,7 +134,7 @@ function cellText(value: ExcelJS.CellValue): string {
   return String(value).trim();
 }
 
-async function readWorkbook(buffer: Buffer, filename: string): Promise<ExcelJS.Worksheet> {
+export async function readWorkbook(buffer: Buffer, filename: string): Promise<ExcelJS.Worksheet> {
   const workbook = new ExcelJS.Workbook();
   try {
     if (/\.csv$/i.test(filename)) {

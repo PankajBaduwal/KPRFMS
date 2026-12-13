@@ -47,6 +47,10 @@ const testEnv: NodeJS.ProcessEnv = {
   SMTP_HOST: '',
   // The test API never backs up on a timer; phase 79 runs the scheduler directly
   BACKUP_EVERY_HOURS: '0',
+  AUTOMATION_EVERY_HOURS: '0',
+  // Licensed sources point at the Phase 7 suite's local stand-in, never the real services
+  SCOPUS_API_BASE: `http://127.0.0.1:${Number(process.env.TEST_STUB_PORT || 5098)}/scopus`,
+  WOS_API_BASE: `http://127.0.0.1:${Number(process.env.TEST_STUB_PORT || 5098)}/wos`,
   // Every test institution may use one-click demo sign-in, whatever the local .env limits it to
   DEMO_INSTITUTIONS: '',
   // Tests never call the paid AI service; phase 61 checks the AI routes with AI switched off
@@ -218,7 +222,7 @@ async function main() {
       results.push({ name: suite, ok, reason: failedLine?.trim() || (ok ? undefined : `exit code ${code}`), durationMs });
       const secs = (durationMs / 1000).toFixed(1);
       console.log(ok ? `✓ passed (${secs}s)` : `✗ FAILED (${secs}s)\n    ${results[results.length - 1].reason}`);
-      if (!ok && process.env.TEST_VERBOSE) console.log(output.slice(-4000));
+      if ((!ok && process.env.TEST_VERBOSE) || process.env.TEST_VERBOSE === 'all') console.log(output.slice(-8000));
       if (apiExited) {
         console.log(`\n${apiExited}\n(full log: ${API_LOG})`);
         break;

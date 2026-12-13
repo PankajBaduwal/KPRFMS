@@ -24,6 +24,15 @@ import {
 import { appCache } from '../utils/cache.js';
 import { getInstitutionProfile } from '../utils/institution.js';
 import { notifyDecision, notifySubmitted } from './workflow-notify.js';
+import { researchRecordService } from './research-record.service.js';
+import { countUniquePublications, ONE_PER_PAPER } from './research-report.service.js';
+
+const EXTRA_KEYS = ['authors', 'indexingEntries', 'isbn', 'otherIdentifiers'] as const;
+const withoutExtras = <T extends Record<string, unknown>>(d: T) => {
+  const out = { ...d };
+  for (const k of EXTRA_KEYS) delete out[k];
+  return out;
+};
 
 export class PublicationService {
   async createPublication(
@@ -36,8 +45,11 @@ export class PublicationService {
       throw AppError.notFound('Faculty profile not found for this user account.');
     }
 
+    // The same paper (by DOI) may be recorded once per faculty member
+    await researchRecordService.assertNotAlreadyClaimed(faculty._id, data.doi);
+
     const newPublication = await Publication.create({
-      ...data,
+      ...withoutExtras(data),
       // Default affiliation is this college, as named in Admin > Settings
       affiliation: data.affiliation || (await getInstitutionProfile()).name,
       facultyId: faculty._id,
@@ -45,6 +57,16 @@ export class PublicationService {
       departmentId: faculty.departmentId,
       verificationStatus: PUBLICATION_VERIFICATION_STATUS.DRAFT,
     });
+
+    // Link to the shared record for this paper (or create one); undo the claim if the author list is invalid
+    let shared: { linkedToExisting: boolean; possibleDuplicates: number; canonicalId: string };
+    try {
+      const r = await researchRecordService.linkClaim(newPublication, data, { id: user.id, name: user.name });
+      shared = { linkedToExisting: r.linkedToExisting, possibleDuplicates: r.possibleDuplicates, canonicalId: String(r.canonical._id) };
+    } catch (err) {
+      await Publication.deleteOne({ _id: newPublication._id });
+      throw err;
+    }
 
     await recordAudit({
       userId: user.id,
@@ -63,7 +85,7 @@ export class PublicationService {
       .populate('departmentId', 'name code')
       .populate('userId', 'email name');
 
-    return populated!;
+    return Object.assign(populated!.toJSON(), { sharedRecord: shared }) as unknown as IPublicationDoc;
   }
 
   async updatePublication(
@@ -90,8 +112,10 @@ export class PublicationService {
       );
     }
 
+    await researchRecordService.assertClaimEditAllowed(publication, data as Record<string, unknown>, user);
+
     Object.assign(publication, {
-      ...data,
+      ...withoutExtras(data),
       verificationStatus:
         publication.verificationStatus === PUBLICATION_VERIFICATION_STATUS.RETURNED_FOR_CORRECTION
           ? PUBLICATION_VERIFICATION_STATUS.RETURNED_FOR_CORRECTION
@@ -101,6 +125,7 @@ export class PublicationService {
     });
 
     await publication.save();
+    await researchRecordService.afterClaimEdited(publication, data as Record<string, unknown>, { id: user.id, name: user.name });
 
     await recordAudit({
       userId: user.id,
@@ -142,6 +167,7 @@ export class PublicationService {
     }
 
     await Publication.findByIdAndDelete(publicationId);
+    await researchRecordService.afterClaimDeleted(publication);
 
     await recordAudit({
       userId: user.id,
@@ -486,25 +512,25 @@ export class PublicationService {
       indexingAgg,
       typeAgg,
     ] = await Promise.all([
-      Publication.countDocuments(nonRejectedMatch),
-      Publication.countDocuments({
+      countUniquePublications(nonRejectedMatch),
+      countUniquePublications({
         ...nonRejectedMatch,
         publicationType: PUBLICATION_TYPES.JOURNAL,
       }),
-      Publication.countDocuments({
+      countUniquePublications({
         ...nonRejectedMatch,
         publicationType: PUBLICATION_TYPES.CONFERENCE,
       }),
-      Publication.countDocuments({
+      countUniquePublications({
         ...nonRejectedMatch,
         indexing: { $ne: INDEXING_TYPES.NONE },
       }),
       // Crucial: Only strictly VERIFIED records count as verified publications!
-      Publication.countDocuments({
+      countUniquePublications({
         ...match,
         verificationStatus: PUBLICATION_VERIFICATION_STATUS.VERIFIED,
       }),
-      Publication.countDocuments({
+      countUniquePublications({
         ...nonRejectedMatch,
         authorPosition: {
           $in: [AUTHOR_POSITIONS.FIRST_AUTHOR, AUTHOR_POSITIONS.CORRESPONDING_AUTHOR],
@@ -512,6 +538,7 @@ export class PublicationService {
       }),
       Publication.aggregate([
         { $match: nonRejectedMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: '$academicYear',
@@ -527,6 +554,7 @@ export class PublicationService {
       ]),
       Publication.aggregate([
         { $match: nonRejectedMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: '$quartile',
@@ -537,6 +565,7 @@ export class PublicationService {
       ]),
       Publication.aggregate([
         { $match: nonRejectedMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: '$indexing',
@@ -547,6 +576,7 @@ export class PublicationService {
       ]),
       Publication.aggregate([
         { $match: nonRejectedMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: '$publicationType',

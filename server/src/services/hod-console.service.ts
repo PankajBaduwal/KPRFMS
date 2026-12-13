@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { countUniquePublications } from './research-report.service.js';
 import { AWAITING_DECISION, isVerifiedFunded, verifiedFundedMatch } from './funding-lifecycle.js';
 import { Department } from '../models/Department.js';
 import { Faculty } from '../models/Faculty.js';
@@ -161,7 +162,7 @@ export class HodConsoleService {
       pendingAppraisals;
 
     // 5. Research & Publications
-    const totalPublications = await Publication.countDocuments({ departmentId });
+    const totalPublications = await countUniquePublications({ departmentId });
     const totalProjects = await Project.countDocuments({ departmentId });
 
     // Sum total funding amount
@@ -261,7 +262,7 @@ export class HodConsoleService {
         else if (weeklyHours < 12) workloadStatus = 'UNDERLOADED';
 
         // Publication count
-        const pubCount = await Publication.countDocuments({ facultyId: fac._id });
+        const pubCount = await Publication.countDocuments({ facultyId: fac._id, claimRole: { $ne: 'SUPERVISOR' } });
 
         // Project count
         const projCount = await Project.countDocuments({ facultyId: fac._id });
