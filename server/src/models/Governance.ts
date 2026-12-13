@@ -313,10 +313,15 @@ export const ERASURE_STATUSES = ["REQUESTED", "APPLIED", "CANCELLED"] as const;
 /** Erasing a departed member's personal details needs two different senior people */
 export interface IErasureRequest {
   _id: Types.ObjectId;
-  facultyId: Types.ObjectId;
+  /** Whose details: a departed staff member, or a graduated or departed student */
+  subjectType: "FACULTY" | "STUDENT";
+  facultyId?: Types.ObjectId;
   userId?: Types.ObjectId;
-  facultyName: string;
-  employeeId: string;
+  facultyName?: string;
+  employeeId?: string;
+  studentId?: Types.ObjectId;
+  /** Kept so linked records stay connected; the name is not stored here */
+  registerNumber?: string;
   status: (typeof ERASURE_STATUSES)[number];
   reason: string;
   requestedBy: Types.ObjectId;
@@ -332,15 +337,13 @@ export interface IErasureRequest {
 
 const erasureSchema = new Schema<IErasureRequest>(
   {
-    facultyId: {
-      type: Schema.Types.ObjectId,
-      ref: "Faculty",
-      required: true,
-      index: true,
-    },
+    subjectType: { type: String, enum: ["FACULTY", "STUDENT"], default: "FACULTY" },
+    facultyId: { type: Schema.Types.ObjectId, ref: "Faculty", index: true },
     userId: { type: Schema.Types.ObjectId, ref: "User" },
-    facultyName: { type: String, required: true },
-    employeeId: { type: String, required: true },
+    facultyName: { type: String },
+    employeeId: { type: String },
+    studentId: { type: Schema.Types.ObjectId, ref: "Student", index: true },
+    registerNumber: { type: String },
     status: { type: String, enum: ERASURE_STATUSES, default: "REQUESTED" },
     reason: { type: String, required: true, maxlength: 500 },
     requestedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },

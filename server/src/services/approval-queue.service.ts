@@ -1,3 +1,4 @@
+import { rolePermissionService, VERIFY_PERMISSION_FOR } from './role-permission.service.js';
 import { Types } from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { Department } from '../models/Department.js';
@@ -1398,6 +1399,10 @@ export class ApprovalQueueService {
       user.role === ROLES.FACULTY
         ? await delegationService.assertDelegateMayVerify(String(user.id || user._id), recordType, recordId)
         : null;
+    // Which roles verify which record types is the institution's choice (role permissions)
+    if (user.role !== ROLES.FACULTY && VERIFY_PERMISSION_FOR[recordType]) {
+      await rolePermissionService.assert(user, VERIFY_PERMISSION_FOR[recordType], 'Your role is not set to verify this kind of record at this institution.');
+    }
 
     if (isDossierQueueType(recordType)) {
       const result = await dossierApprovalAction({ recordType, recordId, action, reason, comments, user });

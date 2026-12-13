@@ -19,6 +19,11 @@ router.post(
 // 2. Query Documents (RBAC-Scored & Filtered)
 router.get('/', (req, res, next) => documentController.getDocuments(req, res, next));
 
+// Versions and the records a document serves as evidence for
+router.post('/:id/versions', secureDocumentUpload.single('file'), enforceInstitutionUploadLimit, (req, res, next) => documentController.addVersion(req, res, next));
+router.get('/:id/versions', (req, res, next) => documentController.versions(req, res, next));
+router.get('/:id/usage', (req, res, next) => documentController.usage(req, res, next));
+
 // 3. Document Details (Metadata)
 router.get('/:id', (req, res, next) => documentController.getDocument(req, res, next));
 

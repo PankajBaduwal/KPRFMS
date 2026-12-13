@@ -31,6 +31,7 @@ import {
 } from '../types/document';
 import { useAuthStore } from '../stores/authStore';
 import { useOpenFromQuery } from '../hooks/useOpenFromQuery';
+import { DocumentVersionsModal } from '../components/DocumentVersionsModal';
 import '../styles/documents.css';
 
 interface CategoryChipConfig {
@@ -97,6 +98,7 @@ export const DocumentsPage: React.FC = () => {
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [detailDoc, setDetailDoc] = useState<DocumentItem | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<DocumentItem | null>(null);
+  const [versionsDoc, setVersionsDoc] = useState<DocumentItem | null>(null);
 
   // Fetch Documents with RBAC authorization
   const fetchDocuments = useCallback(async () => {
@@ -467,6 +469,15 @@ export const DocumentsPage: React.FC = () => {
               aria-label="Cryptographic Integrity & Metadata"
             >
               <i className="bi bi-shield-check" />
+            </button>
+            <button
+              type="button"
+              className="doc-action-btn"
+              onClick={() => setVersionsDoc(doc)}
+              title="Versions and where it is used"
+              aria-label="Versions and where it is used"
+            >
+              <i className="bi bi-clock-history" />
             </button>
             {canManage && (
               <button
@@ -978,6 +989,15 @@ export const DocumentsPage: React.FC = () => {
                           >
                             <i className="bi bi-shield-check" />
                           </button>
+                          <button
+                            type="button"
+                            className="doc-action-btn"
+                            onClick={() => setVersionsDoc(doc)}
+                            title="Versions and where it is used"
+                            aria-label="Versions and where it is used"
+                          >
+                            <i className="bi bi-clock-history" />
+                          </button>
                           {canManage && (
                             <button
                               type="button"
@@ -1231,6 +1251,13 @@ export const DocumentsPage: React.FC = () => {
           </div>
         </Modal>
       )}
+
+      <DocumentVersionsModal
+        doc={versionsDoc}
+        canAddVersion={Boolean(versionsDoc && (user?.id === (versionsDoc.ownerId as any)?._id || user?.role === 'ADMIN'))}
+        onClose={() => setVersionsDoc(null)}
+        onChanged={() => fetchDocuments()}
+      />
 
       {/* Confirmation Dialog for Archive */}
       <ConfirmationDialog

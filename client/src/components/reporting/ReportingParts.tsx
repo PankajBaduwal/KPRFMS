@@ -2,6 +2,8 @@ import React from "react";
 import { Badge, Modal } from "..";
 import {
   FILTER_LABELS,
+  LONG_FILTERS,
+  filterValueLabel,
   METRIC_LABELS,
   human,
   type Metric,
@@ -130,6 +132,7 @@ export interface SpecOptions {
   aggregateLabels: Record<Aggregate, string>;
   metricAggregates: Record<Metric, Aggregate[]>;
   filters: Record<string, string[]>;
+  filterValueLabels?: Record<string, Record<string, string>>;
   metricFilters: Record<Metric, string[]>;
 }
 
@@ -235,7 +238,8 @@ export const SpecFields: React.FC<{
             ) : (
               <div key={k} className="mb-2">
                 <div className="fw-semibold small">{FILTER_LABELS[k] ?? k}</div>
-                <div className="d-flex flex-wrap gap-3">
+                {(options.filters[k] ?? []).length === 0 && <div className="small text-muted">None on record yet.</div>}
+                <div className="d-flex flex-wrap gap-3" style={LONG_FILTERS.has(k) ? { maxHeight: 140, overflowY: "auto" } : undefined}>
                   {(options.filters[k] ?? []).map((v) => (
                     <label
                       key={v}
@@ -249,7 +253,7 @@ export const SpecFields: React.FC<{
                         ).includes(v)}
                         onChange={() => toggle(k, v)}
                       />
-                      {human(v)}
+                      {filterValueLabel(k, v, options.filterValueLabels)}
                     </label>
                   ))}
                 </div>
@@ -294,7 +298,9 @@ export function describeSpec(v: {
     .filter(([, x]) => (Array.isArray(x) ? x.length > 0 : !!x))
     .map(
       ([k, x]) =>
-        `${FILTER_LABELS[k] ?? k}: ${(Array.isArray(x) ? x : [x]).map((y) => human(String(y))).join(", ")}`,
+        k === "partnerIds"
+          ? `${FILTER_LABELS[k]}: ${(Array.isArray(x) ? x : [x]).length} chosen`
+          : `${FILTER_LABELS[k] ?? k}: ${(Array.isArray(x) ? x : [x]).map((y) => filterValueLabel(k, String(y))).join(", ")}`,
     );
   return [METRIC_LABELS[v.metric], ...parts].join(" · ");
 }

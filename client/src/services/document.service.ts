@@ -30,6 +30,23 @@ export const documentService = {
     return res.data.data;
   },
 
+  /** Upload a new version; records still being prepared move to it, verified ones keep theirs */
+  async addVersion(id: string, file: File, note?: string): Promise<{ document: DocumentItem; recordsMoved: string[]; verifiedRecordsKept: string[] }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (note) formData.append('note', note);
+    const res = await apiClient.post(`${BASE}/${id}/versions`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 });
+    return res.data.data;
+  },
+
+  async versions(id: string): Promise<DocumentItem[]> {
+    return (await apiClient.get(`${BASE}/${id}/versions`)).data.data;
+  },
+
+  async usage(id: string): Promise<Array<{ kind: string; recordId: string; title: string; status: string; academicYear?: string; version: number }>> {
+    return (await apiClient.get(`${BASE}/${id}/usage`)).data.data;
+  },
+
   /**
    * Get single document record metadata.
    */

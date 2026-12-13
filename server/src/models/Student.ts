@@ -22,6 +22,8 @@ export interface IStudent extends Document {
   admissionYear: number;
   section?: string;
   status: StudentStatus;
+  /** Set when a graduated or departed student's personal details were erased (two-person approval) */
+  personalDataErasedAt?: Date;
   createdBy?: Types.ObjectId;
   updatedBy?: Types.ObjectId;
   createdAt: Date;
@@ -40,6 +42,7 @@ const studentSchema = new Schema<IStudent>(
     admissionYear: { type: Number, required: true, index: true },
     section: { type: String, trim: true, uppercase: true, maxlength: 10 },
     status: { type: String, enum: Object.values(STUDENT_STATUS), default: STUDENT_STATUS.ACTIVE, index: true },
+    personalDataErasedAt: { type: Date },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },

@@ -69,5 +69,6 @@ export interface DocumentQueryFilters {
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   includeArchived?: boolean;
+  includeOldVersions?: boolean;
   isArchived?: boolean;
 }

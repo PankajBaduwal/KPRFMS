@@ -24,6 +24,7 @@ import {
 import { useAcademicYears } from "../hooks/useAcademicYears";
 import { formatErrorMessage } from "../utils/errorHandler";
 import { ROUTES } from "../constants/routes";
+import { useAuthStore } from "../stores/authStore";
 
 const TargetEditor: React.FC<{
   value: (TargetInput & { _id?: string }) | null;
@@ -106,6 +107,10 @@ const TargetEditor: React.FC<{
 
 const PerformanceTrackerPage: React.FC = () => {
   const toast = useToast();
+  // Accreditation coordinators follow progress here but do not set targets
+  const canManage = ["ADMIN", "PRINCIPAL", "DEAN", "HOD"].includes(
+    useAuthStore((st) => st.user?.role ?? ""),
+  );
   const { currentYear, options: yearOptions } = useAcademicYears();
   const [year, setYear] = useState("");
   const [depts, setDepts] = useState<{
@@ -277,7 +282,7 @@ const PerformanceTrackerPage: React.FC = () => {
                     Targets for {data.scope.departmentName},{" "}
                     {data.scope.academicYear}
                   </span>
-                  {options && (
+                  {options && canManage && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -352,53 +357,55 @@ const PerformanceTrackerPage: React.FC = () => {
                               }}
                             />
                           </div>
-                          <div className="mt-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                setEditing({
-                                  _id: t._id,
-                                  academicYear: year,
-                                  departmentId: dept || null,
-                                  label: t.label,
-                                  metric: t.metric,
-                                  filter: t.filter,
-                                  aggregate: t.aggregate,
-                                  eligibility: t.eligibility,
-                                  target: t.target,
-                                  note: t.note,
-                                })
-                              }
-                              aria-label={`Change target ${t.label}`}
-                            >
-                              Change
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              aria-label={`Delete target ${t.label}`}
-                              onClick={async () => {
-                                if (
-                                  !window.confirm(
-                                    `Delete the target "${t.label}"?`,
-                                  )
-                                )
-                                  return;
-                                try {
-                                  await trackerService.removeTarget(t._id);
-                                  await load();
-                                } catch (e) {
-                                  toast.addToast(
-                                    formatErrorMessage(e),
-                                    "error",
-                                  );
+                          {canManage && (
+                            <div className="mt-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  setEditing({
+                                    _id: t._id,
+                                    academicYear: year,
+                                    departmentId: dept || null,
+                                    label: t.label,
+                                    metric: t.metric,
+                                    filter: t.filter,
+                                    aggregate: t.aggregate,
+                                    eligibility: t.eligibility,
+                                    target: t.target,
+                                    note: t.note,
+                                  })
                                 }
-                              }}
-                            >
-                              Delete
-                            </Button>
-                          </div>
+                                aria-label={`Change target ${t.label}`}
+                              >
+                                Change
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Delete target ${t.label}`}
+                                onClick={async () => {
+                                  if (
+                                    !window.confirm(
+                                      `Delete the target "${t.label}"?`,
+                                    )
+                                  )
+                                    return;
+                                  try {
+                                    await trackerService.removeTarget(t._id);
+                                    await load();
+                                  } catch (e) {
+                                    toast.addToast(
+                                      formatErrorMessage(e),
+                                      "error",
+                                    );
+                                  }
+                                }}
+                              >
+                                Delete
+                              </Button>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>

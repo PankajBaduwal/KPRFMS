@@ -69,6 +69,11 @@ const FILTER_ATTRS: Record<string, string> = {
   courseKinds: 'kind',
   phdStatus: 'phdStatus',
   prototypeStages: 'stage',
+  fundingClasses: 'fundingClasses',
+  partnerTypes: 'partnerTypes',
+  qsBands: 'qsBands',
+  partnerCountries: 'partnerCountries',
+  partnerIds: 'partnerIds',
 };
 export const FILTER_KEYS = Object.keys(FILTER_ATTRS);
 

@@ -138,6 +138,7 @@ export interface AccreditationOptions {
   aggregateLabels: Record<Aggregate, string>;
   metricAggregates: Record<Metric, Aggregate[]>;
   filters: Record<string, string[]>;
+  filterValueLabels?: Record<string, Record<string, string>>;
   metricFilters: Record<Metric, string[]>;
   starters: Array<{
     key: string;

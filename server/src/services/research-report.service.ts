@@ -10,6 +10,7 @@ import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { latestQs } from './partner-institution.service.js';
 import { HOME_COUNTRY } from './research-record.service.js';
+import { publicationExtras } from './appraisal-metrics.js';
 
 const LEADERS: string[] = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.DEAN];
 
@@ -158,6 +159,11 @@ class ResearchReportService {
       matrix.push({ a: codes.get(a) ?? a, b: codes.get(b) ?? b, publications: n });
     }
 
+    // Funding classes overlap (a paper can be seed- and sponsor-funded); papers without a shared record count as not funded
+    const extras = await publicationExtras([...canonById.values()] as never);
+    const byFunding: Record<string, number> = { FUNDED: 0, SEED_FUNDED: 0, SPONSORED_FUNDED: 0, NOT_FUNDED: 0 };
+    for (const k of papers) for (const cls of extras.get(k)?.fundingClasses ?? ['NOT_FUNDED']) byFunding[cls] = (byFunding[cls] ?? 0) + 1;
+
     // Patents and copyrights: one per family / registration
     const patentMatch: Record<string, unknown> = f.includePending ? { verificationStatus: { $nin: ['REJECTED', 'DRAFT'] } } : { verificationStatus: 'VERIFIED' };
     if (f.academicYear) patentMatch.academicYear = f.academicYear;
@@ -192,6 +198,7 @@ class ResearchReportService {
         sharedAcrossDepartments: papers.filter((k) => deptsOf.get(k)!.size > 1).length,
         departmentPairs: matrix.sort((x, y) => y.publications - x.publications),
         byCollaboration,
+        byFunding,
         byIndexing,
         byType,
         collaboration,

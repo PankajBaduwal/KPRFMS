@@ -54,6 +54,8 @@ import { organisedEventRoutes, studentFeedbackRoutes } from './professional-deve
 import { appraisalPolicyRoutes, scorecardRoutes } from './appraisal-engine.routes.js';
 import { accreditationRoutes, reportSnapshotRoutes, performanceRoutes } from './reporting.routes.js';
 import { integrationRoutes, reminderRoutes, governanceRoutes, customFieldRoutes, customReportRoutes } from './governance.routes.js';
+import recordsImportRoutes from './records-import.routes.js';
+import erpApiRoutes from './erp-api.routes.js';
 
 const router = Router();
 
@@ -112,6 +114,8 @@ router.use('/performance', performanceRoutes);
 router.use('/integrations', integrationRoutes);
 router.use('/reminders', reminderRoutes);
 router.use('/governance', governanceRoutes);
+router.use('/records-import', recordsImportRoutes);
+router.use('/erp', erpApiRoutes);
 router.use('/custom-fields', customFieldRoutes);
 router.use('/custom-reports', customReportRoutes);
 router.use('/students', studentRoutes);

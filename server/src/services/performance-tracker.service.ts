@@ -4,6 +4,7 @@
  * (including appraisal marks, for those allowed to see them) and overdue actions. Every figure
  * carries the records behind it, so each number drills down to its source evidence.
  */
+import { rolePermissionService } from './role-permission.service.js';
 import { Types } from 'mongoose';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -89,7 +90,8 @@ class PerformanceTrackerService {
   }
 
   async tracker(q: z.infer<typeof trackerQuery>, user: Actor) {
-    const scope = await resolveScope(user, { departmentId: q.departmentId }, 'GENERAL');
+    // Named accreditation coordinators may follow their departments' progress; appraisal marks stay hidden from them
+    const scope = await resolveScope(user, { departmentId: q.departmentId }, 'ACCREDITATION');
     const faculty = await facultyIn(scope);
     const targets = await DepartmentTarget.find({ academicYear: q.academicYear, departmentId: scope.departmentId ? new Types.ObjectId(scope.departmentId) : { $exists: false } } as never).sort({ createdAt: 1 }).lean();
     const specs: ItemSpec[] = [...HEADLINES, ...(targets as unknown as ItemSpec[])];
@@ -221,6 +223,7 @@ class PerformanceTrackerService {
   // ---------------- Targets ----------------
 
   private async mustManage(user: Actor, departmentId?: string | null) {
+    await rolePermissionService.assert(user, 'MANAGE_TARGETS', 'Your role is not set to manage targets at this institution.');
     const allowed = await reportableDepartments(user, 'GENERAL');
     if (allowed === null) return;
     if (!departmentId) throw AppError.forbidden('Only the Principal, Dean or administrator can set institution-wide targets.');

@@ -20,6 +20,8 @@ import {
   type PolicyStatus,
   type Scope,
   type ScoreResult,
+  LONG_FILTERS,
+  filterValueLabel,
 } from '../services/appraisal-engine.service';
 import { departmentService, type DepartmentListItem } from '../services/department.service';
 import { useAcademicYears } from '../hooks/useAcademicYears';
@@ -274,11 +276,12 @@ const RuleEditor: React.FC<{ rule: PolicyRule | null; isNew: boolean; categories
               ) : (
                 <div key={k} className="mb-2">
                   <div className="fw-semibold">{FILTER_LABELS[k] ?? k}</div>
-                  <div className="d-flex flex-wrap gap-3">
+                  {(options.filters[k] ?? []).length === 0 && <div className="text-muted">None on record yet.</div>}
+                  <div className="d-flex flex-wrap gap-3" style={LONG_FILTERS.has(k) ? { maxHeight: 140, overflowY: 'auto' } : undefined}>
                     {(options.filters[k] ?? []).map((v) => (
                       <label key={v} className="form-check-label d-flex align-items-center gap-1">
                         <input type="checkbox" className="form-check-input mt-0" checked={((r.filter[k] as string[] | undefined) ?? []).includes(v)} onChange={() => toggle(k, v)} />
-                        {human(v)}
+                        {filterValueLabel(k, v, options.filterValueLabels)}
                       </label>
                     ))}
                   </div>

@@ -43,7 +43,7 @@ function send(res: Response, file: { body: string | Buffer; type: string; filena
 // ---------------- Accreditation ----------------
 export const accreditationRoutes = Router();
 accreditationRoutes.use(requireAuth);
-accreditationRoutes.get('/options', h(async () => [accreditationService.options(), 'Accreditation options']));
+accreditationRoutes.get('/options', h(async () => [await accreditationService.options(), 'Accreditation options']));
 accreditationRoutes.get('/departments', h(async (req) => [await accreditationService.departments(user(req)), 'Departments you can report on']));
 accreditationRoutes.get('/templates', h(async (req) => [await accreditationService.list(user(req)), 'Accreditation templates']));
 accreditationRoutes.post('/templates', h(async (req) => [await accreditationService.create(templateInput.parse(req.body ?? {}), user(req), req), 'Draft template saved', 201]));

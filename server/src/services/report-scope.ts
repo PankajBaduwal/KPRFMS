@@ -14,6 +14,7 @@ import { Department } from '../models/Department.js';
 import { Program } from '../models/Program.js';
 import { Faculty } from '../models/Faculty.js';
 import { delegationService, hodDepartmentId } from './delegation.service.js';
+import { rolePermissionService } from './role-permission.service.js';
 import type { AuthenticatedUser } from '../types/index.js';
 import type { FacultyLite } from './report-items.js';
 
@@ -30,13 +31,26 @@ export interface ReportScope {
 
 /** Departments the user may report on; null means every department */
 export async function reportableDepartments(user: AuthenticatedUser, purpose: 'ACCREDITATION' | 'GENERAL'): Promise<string[] | null> {
-  if (INSTITUTION_WIDE.includes(user.role)) return null;
-  if (user.role === ROLES.HOD) {
-    const d = await hodDepartmentId(user.id);
-    return d ? [String(d)] : [];
+  // Which roles see every department, or their own, is the institution's choice (role permissions)
+  const grants = await rolePermissionService.grants();
+  if (grants.REPORTS_ALL_DEPARTMENTS.includes(user.role)) return null;
+  const own = new Set<string>();
+  if (grants.REPORTS_OWN_DEPARTMENT.includes(user.role)) {
+    if (user.role === ROLES.HOD) {
+      const d = await hodDepartmentId(user.id);
+      if (d) own.add(String(d));
+    } else if (user.role === ROLES.FACULTY) {
+      const f = await Faculty.findOne({ userId: user.id }).select('departmentId').lean();
+      if (f?.departmentId) own.add(String(f.departmentId));
+    }
   }
-  if (purpose === 'ACCREDITATION' && user.role === ROLES.FACULTY) return delegationService.coordinatorDepartments(user.id);
-  return [];
+  if (purpose === 'ACCREDITATION' && user.role === ROLES.FACULTY) for (const d of await delegationService.coordinatorDepartments(user.id)) own.add(String(d));
+  return [...own];
+}
+
+/** True when the user reports across the whole institution */
+export async function seesWholeInstitution(user: AuthenticatedUser) {
+  return (await rolePermissionService.grants()).REPORTS_ALL_DEPARTMENTS.includes(user.role);
 }
 
 export async function resolveScope(

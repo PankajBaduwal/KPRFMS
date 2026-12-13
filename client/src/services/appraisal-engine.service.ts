@@ -74,7 +74,31 @@ export const FILTER_LABELS: Record<string, string> = {
   prototypeStages: 'Prototype stages',
   feedbackComponents: 'Feedback components',
   citationSource: 'Citation database',
+  fundingClasses: 'Funding',
+  partnerTypes: 'Partner institution types',
+  qsBands: 'Partner QS rank (latest edition)',
+  partnerCountries: 'Partner countries',
+  partnerIds: 'Partner institutions',
 };
+
+/** Filters with many values, drawn in a scrolling box */
+export const LONG_FILTERS = new Set(['partnerIds', 'partnerCountries', 'partnerTypes']);
+
+const regionNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+
+/** Label for one filter value: partner names come from the server, countries from their codes */
+export function filterValueLabel(k: string, v: string, labels?: Record<string, Record<string, string>>) {
+  const named = labels?.[k]?.[v];
+  if (named) return named;
+  if (k === 'partnerCountries') {
+    try {
+      return regionNames?.of(v) ?? v;
+    } catch {
+      return v;
+    }
+  }
+  return human(v);
+}
 
 export interface Scope {
   designations?: string[];
@@ -160,6 +184,7 @@ export interface PolicyOptions {
   schemes: string[];
   rounding: string[];
   filters: Record<string, string[]>;
+  filterValueLabels?: Record<string, Record<string, string>>;
   metricFilters: Record<Metric, string[]>;
   metricRoles: Partial<Record<Metric, string[]>>;
   citationSources: string[];
@@ -291,7 +316,7 @@ export const scorecardService = {
 
 /** Human label for an enum value: FIRST_AUTHOR → First author */
 export const human = (v: string) => {
-  const ACRONYMS: Record<string, string> = { PI: 'PI', CO_PI: 'Co-PI', SCOPUS: 'Scopus', SCI: 'SCI', SCIE: 'SCIE', PUBMED: 'PubMed', AHCI: 'AHCI', ESCI: 'ESCI', DBLP: 'DBLP', ATTENDED: 'Attended', RESOURCE_PERSON: 'Resource person', IQAC: 'IQAC', SSCI: 'SSCI', UGC_CARE: 'UGC-CARE', IEEE_XPLORE: 'IEEE Xplore', FDP: 'FDP', STTP: 'STTP', WOS: 'Web of Science', NA: 'Not ranked' };
+  const ACRONYMS: Record<string, string> = { PI: 'PI', CO_PI: 'Co-PI', SCOPUS: 'Scopus', SCI: 'SCI', SCIE: 'SCIE', PUBMED: 'PubMed', AHCI: 'AHCI', ESCI: 'ESCI', DBLP: 'DBLP', ATTENDED: 'Attended', RESOURCE_PERSON: 'Resource person', IQAC: 'IQAC', SSCI: 'SSCI', UGC_CARE: 'UGC-CARE', IEEE_XPLORE: 'IEEE Xplore', FDP: 'FDP', STTP: 'STTP', WOS: 'Web of Science', NA: 'Not ranked', TOP_50: 'Top 50', TOP_100: 'Top 100', TOP_200: 'Top 200', TOP_500: 'Top 500', TOP_1000: 'Top 1000', UNRANKED: 'Unranked partner', FUNDED: 'Funded (any grant)', SEED_FUNDED: 'Seed-funded', SPONSORED_FUNDED: 'Sponsor-funded', NOT_FUNDED: 'Not linked to a funded grant', IIT: 'IIT', NIT: 'NIT', IISC: 'IISc', IISER: 'IISER', IIIT: 'IIIT', IIM: 'IIM', CSIR: 'CSIR', DRDO: 'DRDO', ISRO: 'ISRO' };
   if (ACRONYMS[v]) return ACRONYMS[v];
   if (/^Q[1-4]$/.test(v)) return v;
   const s = v.replace(/_/g, ' ').toLowerCase();

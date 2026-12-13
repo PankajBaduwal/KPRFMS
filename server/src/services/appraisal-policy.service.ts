@@ -25,6 +25,7 @@ import { PROTOTYPE_STAGES } from '../models/Prototype.js';
 import { FEEDBACK_COMPONENTS } from '../models/StudentFeedback.js';
 import { CITATION_SOURCES } from '../models/CitationProfile.js';
 import { FUNDING_STATUSES } from './funding-lifecycle.js';
+import { PARTNER_TYPES, PartnerInstitution } from '../models/PartnerInstitution.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
@@ -44,6 +45,11 @@ const vals = (o: Record<string, string> | readonly string[]) => (Array.isArray(o
 const uniq = (a: string[]) => [...new Set(a)];
 
 /** Values each filter accepts, also served to the policy editor */
+/** How a paper was funded, from verified links to funded projects (classes overlap) */
+export const FUNDING_CLASSES = ['FUNDED', 'SEED_FUNDED', 'SPONSORED_FUNDED', 'NOT_FUNDED'] as const;
+/** QS bands of a paper's partner institutions, cumulative: a Top 50 partner is also in Top 100 */
+export const QS_BANDS = ['TOP_50', 'TOP_100', 'TOP_200', 'TOP_500', 'TOP_1000', 'UNRANKED'] as const;
+
 export const FILTER_OPTIONS: Record<string, string[]> = {
   publicationTypes: vals(PUBLICATION_TYPES),
   indexing: vals(INDEXING_TYPES),
@@ -62,11 +68,33 @@ export const FILTER_OPTIONS: Record<string, string[]> = {
   phdStatus: ['ACTIVE', 'AWARDED'],
   prototypeStages: [...PROTOTYPE_STAGES],
   feedbackComponents: [...FEEDBACK_COMPONENTS],
+  fundingClasses: [...FUNDING_CLASSES],
+  partnerTypes: [...PARTNER_TYPES],
+  qsBands: [...QS_BANDS],
+  // Filled from the institution's own partner list when options are read; checked by format
+  partnerCountries: [],
+  partnerIds: [],
 };
+
+/** Filters whose values come from the institution's data, so they are checked by format only */
+export const DYNAMIC_FILTERS: Record<string, RegExp> = {
+  partnerCountries: /^[A-Z]{2}$/,
+  partnerIds: /^[a-f0-9]{24}$/,
+};
+
+/** Filter options with the countries and partner institutions actually on record, and their names */
+export async function filterOptionsWithPartners() {
+  const partners = await PartnerInstitution.find({}).select('name country').sort({ name: 1 }).limit(2000).lean();
+  const countries = [...new Set(partners.map((p) => p.country).filter(Boolean) as string[])].sort();
+  return {
+    filters: { ...FILTER_OPTIONS, partnerCountries: countries, partnerIds: partners.map((p) => String(p._id)) },
+    filterValueLabels: { partnerIds: Object.fromEntries(partners.map((p) => [String(p._id), p.name])) } as Record<string, Record<string, string>>,
+  };
+}
 
 /** Filters that mean something for each metric */
 export const METRIC_FILTERS: Record<Metric, string[]> = {
-  PUBLICATIONS: ['publicationTypes', 'indexing', 'quartiles', 'collaborationTags'],
+  PUBLICATIONS: ['publicationTypes', 'indexing', 'quartiles', 'collaborationTags', 'fundingClasses', 'partnerTypes', 'qsBands', 'partnerCountries', 'partnerIds'],
   CITATIONS: ['citationSource'],
   H_INDEX: ['citationSource'],
   PATENTS: ['patentStatuses'],
@@ -128,7 +156,8 @@ export function filterProblems(metric: Metric, filter: Record<string, unknown> |
       continue;
     }
     if (Array.isArray(fv)) {
-      const bad = fv.filter((v) => !FILTER_OPTIONS[fk]?.includes(v));
+      const fmt = DYNAMIC_FILTERS[fk];
+      const bad = fv.filter((v) => (fmt ? !fmt.test(String(v)) : !FILTER_OPTIONS[fk]?.includes(v)));
       if (bad.length) problems.push(`${where}: ${bad.join(', ')} ${bad.length === 1 ? 'is not a' : 'are not'} valid value${bad.length === 1 ? '' : 's'} for "${fk}".`);
     }
   }
@@ -244,8 +273,8 @@ class AppraisalPolicyService {
     return p;
   }
 
-  options() {
-    return { metrics: METRICS, measures: METRIC_MEASURES, modes: SCORING_MODES, schemes: POLICY_SCHEMES, rounding: ROUNDING_MODES, filters: FILTER_OPTIONS, metricFilters: METRIC_FILTERS, metricRoles: METRIC_ROLES, citationSources: CITATION_SOURCES };
+  async options() {
+    return { metrics: METRICS, measures: METRIC_MEASURES, modes: SCORING_MODES, schemes: POLICY_SCHEMES, rounding: ROUNDING_MODES, ...(await filterOptionsWithPartners()), metricFilters: METRIC_FILTERS, metricRoles: METRIC_ROLES, citationSources: CITATION_SOURCES };
   }
 
   async list(user: Actor) {

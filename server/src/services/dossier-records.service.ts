@@ -1,3 +1,4 @@
+import { rolePermissionService } from './role-permission.service.js';
 import { Types } from 'mongoose';
 import type { Request } from 'express';
 import { Faculty } from '../models/Faculty.js';
@@ -328,6 +329,7 @@ export const dossierRecordsService = {
     if (!canReview(user, rec)) {
       throw AppError.forbidden(String(rec.userId) === user.id ? 'You cannot review your own record.' : 'You are not a reviewer for this record.');
     }
+    await rolePermissionService.assert(user, 'VERIFY_DOSSIER', 'Your role is not set to verify these records at this institution.');
     if (![RECORD_WORKFLOW.SUBMITTED, RECORD_WORKFLOW.UNDER_REVIEW].includes(rec.status)) {
       throw AppError.conflict('Only submitted records can be reviewed.');
     }

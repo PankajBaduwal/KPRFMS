@@ -254,6 +254,11 @@ export const AppLayout: React.FC = () => {
               label: "Documents",
               icon: "bi-file-earmark-lock",
             },
+            {
+              to: ROUTES.IMPORT_RECORDS,
+              label: "Import from Excel",
+              icon: "bi-file-earmark-spreadsheet",
+            },
           ],
         },
         {
@@ -558,7 +563,9 @@ export const AppLayout: React.FC = () => {
               to: ROUTES.PERFORMANCE_TRACKER,
               label: "Targets & Tracking",
               icon: "bi-bullseye",
-              roles: ["ADMIN", "PRINCIPAL", "DEAN", "HOD"],
+              roles: isCoordinator
+                ? ["ADMIN", "PRINCIPAL", "DEAN", "HOD", "FACULTY"]
+                : ["ADMIN", "PRINCIPAL", "DEAN", "HOD"],
             },
           ],
         },
@@ -791,6 +798,12 @@ export const AppLayout: React.FC = () => {
               roles: ["ADMIN", "PRINCIPAL"],
             },
             {
+              to: `${ROUTES.GOVERNANCE}?tab=permissions`,
+              label: "Role Permissions",
+              icon: "bi-person-lock",
+              roles: ["ADMIN", "PRINCIPAL"],
+            },
+            {
               to: `${ROUTES.GOVERNANCE}?tab=builder`,
               label: "Custom Fields & Reports",
               icon: "bi-ui-checks-grid",
@@ -1001,6 +1014,8 @@ export const AppLayout: React.FC = () => {
       return { section: "Overview", page: "Account & Security" };
     if (p.includes("/documents"))
       return { section: "Operations", page: "Documents" };
+    if (p.includes("/import-records"))
+      return { section: "Faculty", page: "Import from Excel" };
     if (p.includes("/admin-console"))
       return { section: "Administration", page: "System Console" };
     if (p.includes("/audit-logs"))

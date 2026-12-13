@@ -1,3 +1,4 @@
+import { maskRegisterNumber } from './governance.service.js';
 import { Types } from 'mongoose';
 import type { Request } from 'express';
 import ExcelJS from 'exceljs';
@@ -89,7 +90,8 @@ export const studentService = {
       Student.distinct('batch', scope ? { departmentId: new Types.ObjectId(scope) } : {}),
     ]);
     return {
-      data: rows,
+      // Erased students keep their register number for linking, shown masked
+      data: rows.map((r) => (r.personalDataErasedAt ? { ...r, registerNumber: maskRegisterNumber(r.registerNumber), email: undefined } : r)),
       batches: (batches as string[]).sort().reverse(),
       pagination: { page: f.page, limit: f.limit, total, totalPages: Math.max(1, Math.ceil(total / f.limit)) },
     };
@@ -103,7 +105,7 @@ export const studentService = {
     const s = search.trim();
     if (s.length < 2) return [];
     const rx = new RegExp(escapeRegex(s), 'i');
-    const rows = await Student.find({ $or: [{ name: rx }, { registerNumber: rx }] })
+    const rows = await Student.find({ $or: [{ name: rx }, { registerNumber: rx }], personalDataErasedAt: { $exists: false } })
       .select('registerNumber name programCode batch status departmentId')
       .populate('departmentId', 'code')
       .sort({ registerNumber: 1 })

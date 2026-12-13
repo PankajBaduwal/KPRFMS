@@ -30,7 +30,7 @@ const h = (fn: Handler) => async (req: Request, res: Response, next: NextFunctio
 export const appraisalPolicyRoutes = Router();
 appraisalPolicyRoutes.use(requireAuth);
 appraisalPolicyRoutes.get('/', h(async (req) => [await appraisalPolicyService.list(user(req)), 'Appraisal policies']));
-appraisalPolicyRoutes.get('/options', h(async () => [appraisalPolicyService.options(), 'Policy options']));
+appraisalPolicyRoutes.get('/options', h(async () => [await appraisalPolicyService.options(), 'Policy options']));
 appraisalPolicyRoutes.post('/', h(async (req) => [await appraisalPolicyService.create(policyInput.parse(req.body ?? {}), user(req), req), 'Draft policy saved', 201]));
 appraisalPolicyRoutes.get('/:id', h(async (req) => [await appraisalPolicyService.get(id(req.params.id), user(req)), 'Appraisal policy']));
 appraisalPolicyRoutes.put('/:id', h(async (req) => [await appraisalPolicyService.update(id(req.params.id), policyInput.parse(req.body ?? {}), user(req), req), 'Draft policy saved']));

@@ -20,8 +20,8 @@ import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
 import { isValidAcademicYear } from '../utils/academicYear.js';
 import { AGGREGATES, AGGREGATE_LABELS, METRIC_AGGREGATES, itemSpecInput, specProblems, loadFor, yearsBefore, type DrillRecord } from './report-items.js';
-import { FILTER_OPTIONS, METRIC_FILTERS } from './appraisal-policy.service.js';
-import { resolveScope, facultyIn, reportableDepartments, INSTITUTION_WIDE, type ReportScope } from './report-scope.js';
+import { METRIC_FILTERS, filterOptionsWithPartners } from './appraisal-policy.service.js';
+import { resolveScope, facultyIn, reportableDepartments, type ReportScope } from './report-scope.js';
 import { delegationService } from './delegation.service.js';
 import type { AuthenticatedUser } from '../types/index.js';
 
@@ -127,7 +127,7 @@ class AccreditationService {
     return t;
   }
 
-  options() {
+  async options() {
     return {
       frameworks: FRAMEWORKS,
       owners: ITEM_OWNERS,
@@ -136,7 +136,7 @@ class AccreditationService {
       aggregates: AGGREGATES,
       aggregateLabels: AGGREGATE_LABELS,
       metricAggregates: METRIC_AGGREGATES,
-      filters: FILTER_OPTIONS,
+      ...(await filterOptionsWithPartners()),
       metricFilters: METRIC_FILTERS,
       starters: STARTER_TEMPLATES.map((s) => ({ key: s.key, framework: s.framework, name: s.name, edition: s.edition, description: s.description, items: s.items.length })),
       disclaimer: ACCREDITATION_DISCLAIMER,
@@ -391,7 +391,7 @@ class AccreditationService {
     const allowed = await reportableDepartments(user, 'ACCREDITATION');
     const q = allowed ? { _id: { $in: allowed.map((d) => new Types.ObjectId(d)) } } : {};
     const depts = await Department.find(q as never).select('name code').sort({ name: 1 }).lean();
-    return { departments: depts, wholeInstitution: INSTITUTION_WIDE.includes(user.role) };
+    return { departments: depts, wholeInstitution: allowed === null };
   }
 }
 

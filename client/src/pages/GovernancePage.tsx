@@ -7,8 +7,9 @@ import { IntegrationsTab } from "./governance/IntegrationsTab";
 import { RemindersTab } from "./governance/RemindersTab";
 import { DataGovernanceTab } from "./governance/DataGovernanceTab";
 import { CustomBuilderTab } from "./governance/CustomBuilderTab";
+import { PermissionsTab } from "./governance/PermissionsTab";
 
-type TabId = "integrations" | "reminders" | "data" | "builder";
+type TabId = "integrations" | "reminders" | "data" | "builder" | "permissions";
 
 const TABS: Array<{
   id: TabId;
@@ -33,6 +34,12 @@ const TABS: Array<{
     id: "data",
     label: "Data governance",
     icon: "bi-database-lock",
+    roles: ["ADMIN", "PRINCIPAL"],
+  },
+  {
+    id: "permissions",
+    label: "Role permissions",
+    icon: "bi-person-lock",
     roles: ["ADMIN", "PRINCIPAL"],
   },
   {
@@ -90,6 +97,7 @@ const GovernancePage: React.FC = () => {
             {active === "reminders" && <RemindersTab />}
             {active === "data" && <DataGovernanceTab />}
             {active === "builder" && <CustomBuilderTab />}
+            {active === "permissions" && <PermissionsTab />}
           </div>
         </>
       )}

@@ -131,9 +131,12 @@ export interface DataExport {
 }
 export interface ErasureRequest {
   _id: string;
-  facultyId: string;
-  facultyName: string;
-  employeeId: string;
+  subjectType?: "FACULTY" | "STUDENT";
+  facultyId?: string;
+  facultyName?: string;
+  employeeId?: string;
+  studentId?: string;
+  registerNumber?: string;
   status: "REQUESTED" | "APPLIED" | "CANCELLED";
   reason: string;
   requestedBy: string;
@@ -159,6 +162,18 @@ export interface ErasureCandidate {
   department?: string;
   accountStatus: string;
   inactiveSince: string;
+  pastGuide: boolean;
+  hasRequest: boolean;
+}
+
+export interface StudentErasureCandidate {
+  studentId: string;
+  name: string;
+  registerNumber: string;
+  batch: string;
+  department?: string;
+  status: "GRADUATED" | "LEFT";
+  leftSince: string;
   pastGuide: boolean;
   hasRequest: boolean;
 }
@@ -390,6 +405,10 @@ export const governanceApi = {
     saveBlob(`/governance/exports/${id}/download`, "institution-data.zip"),
   candidates: async () =>
     (await apiGet<ErasureCandidate[]>("/governance/erasure/candidates")).data,
+  studentCandidates: async () =>
+    (await apiGet<StudentErasureCandidate[]>("/governance/erasure/students")).data,
+  requestStudentErasure: async (studentId: string, reason: string) =>
+    (await apiPost<ErasureRequest>("/governance/erasure/students", { studentId, reason })).data,
   requestErasure: async (facultyId: string, reason: string) =>
     (
       await apiPost<ErasureRequest>("/governance/erasure", {
@@ -463,6 +482,47 @@ export const bytes = (n: number) =>
   n < 1024 * 1024
     ? `${Math.max(1, Math.round(n / 1024))} KB`
     : `${(n / 1024 / 1024).toFixed(1)} MB`;
+export type ApiKeyScope = "STAFF" | "WORKLOAD" | "FEEDBACK" | "RECORDS";
+export interface ApiKeyRecord {
+  _id: string;
+  name: string;
+  prefix: string;
+  scopes: ApiKeyScope[];
+  createdByName?: string;
+  createdAt: string;
+  expiresAt?: string;
+  lastUsedAt?: string;
+  useCount: number;
+  revokedAt?: string;
+}
+export const apiKeysApi = {
+  list: async () => (await apiGet<ApiKeyRecord[]>("/governance/api-keys")).data,
+  create: async (body: { name: string; scopes: ApiKeyScope[]; expiresInDays?: number }) =>
+    (await apiPost<{ key: string; record: ApiKeyRecord }>("/governance/api-keys", body)).data,
+  revoke: async (id: string) => apiDelete(`/governance/api-keys/${id}`),
+};
+
+export interface PermissionDef {
+  key: string;
+  group: string;
+  label: string;
+  options: string[];
+  defaults: string[];
+  fixed: string[];
+}
+export interface PermissionView {
+  permissions: PermissionDef[];
+  grants: Record<string, string[]>;
+  fixedRules: string[];
+  updatedAt?: string;
+  updatedByName?: string;
+}
+export const permissionsApi = {
+  get: async () => (await apiGet<PermissionView>("/governance/permissions")).data,
+  save: async (grants: Record<string, string[]>) =>
+    (await apiPut<PermissionView>("/governance/permissions", { grants })).data,
+};
+
 export const when = (s?: string) =>
   s
     ? new Date(s).toLocaleString("en-IN", {

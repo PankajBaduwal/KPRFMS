@@ -121,6 +121,12 @@ export const ResearchSummaryTab: React.FC<{ role: string }> = ({ role }) => {
           <div className="row g-4">
             <CountList title="By department" rows={p.byDepartment.map((d) => [d.code, d.publications])} />
             <CountList title="Collaboration (these overlap)" rows={Object.entries(p.byCollaboration).map(([k, n]) => [COLLABORATION_LABELS[k] ?? k, n])} />
+            {p.byFunding && (
+              <CountList
+                title="Funding (these overlap)"
+                rows={Object.entries(p.byFunding).map(([k, n]) => [{ FUNDED: 'Linked to a funded grant', SEED_FUNDED: 'Seed-funded', SPONSORED_FUNDED: 'Sponsor-funded', NOT_FUNDED: 'Not linked to a funded grant' }[k] ?? k, n])}
+              />
+            )}
             <CountList title="Indexing (these overlap)" rows={Object.entries(p.byIndexing).map(([k, n]) => [INDEX_DATABASE_LABELS[k as IndexDatabase] ?? k, n])} empty="No indexing recorded" />
             <CountList
               title="Partner institutions by QS rank"

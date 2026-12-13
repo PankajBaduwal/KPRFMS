@@ -19,6 +19,7 @@ import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
 import { PRODUCT_NAME } from '../config/brand.js';
 import { cellText, readWorkbook } from './faculty-import.service.js';
+import { rolePermissionService } from './role-permission.service.js';
 import { delegationService } from './delegation.service.js';
 import type { AuthenticatedUser } from '../types/index.js';
 
@@ -385,7 +386,7 @@ class StudentFeedbackService {
 
   /** Checks every row; with commit=true also saves the valid ones. Nothing is saved when commit=false. */
   async importFile(file: { buffer: Buffer; originalname: string }, source: 'EXCEL' | 'ERP', commit: boolean, user: Actor, req?: Request) {
-    if (![...LEADERS, ROLES.ADMIN, ROLES.HOD].includes(user.role)) throw AppError.forbidden('Only the HOD, Dean, Principal or Administrator can import feedback.');
+    await rolePermissionService.assert(user, 'IMPORT_FEEDBACK', 'Your role is not set to import student feedback at this institution.');
     await this.ensureDefaults();
     const sheet = await readWorkbook(file.buffer, file.originalname);
     const rows = parseRows(sheet);

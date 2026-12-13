@@ -16,6 +16,10 @@ import { Notification } from "../models/Notification.js";
 import { Faculty } from "../models/Faculty.js";
 import { User } from "../models/User.js";
 import { Session } from "../models/Session.js";
+import { Student } from "../models/Student.js";
+import { StudentMentoring } from "../models/StudentMentoring.js";
+import { StudentProject } from "../models/StudentProject.js";
+import { Project } from "../models/Project.js";
 import { tenantConnection } from "../tenancy/tenantModel.js";
 import { requireTenant } from "../tenancy/context.js";
 import {
@@ -72,6 +76,13 @@ export const erasureInput = z.object({
   facultyId: z.string().regex(/^[a-f0-9]{24}$/),
   reason: z.string().trim().min(10).max(500),
 });
+export const studentErasureInput = z.object({
+  studentId: z.string().regex(/^[a-f0-9]{24}$/),
+  reason: z.string().trim().min(10).max(500),
+});
+/** How an erased student is shown from then on; the register number stays so records stay linked */
+export const erasedStudentLabel = (registerNumber: string) => `Former student (…${registerNumber.slice(-4)})`;
+export const maskRegisterNumber = (registerNumber: string) => `••••${registerNumber.slice(-4)}`;
 export const decisionInput = z.object({
   approve: z.boolean(),
   comment: z.string().trim().max(500).optional(),
@@ -494,6 +505,91 @@ class GovernanceService {
     return doc.toObject();
   }
 
+  /** Graduated or departed students whose personal details may be erased */
+  async studentErasureCandidates(user: Actor) {
+    this.assertOwner(user);
+    const p = await this.policy();
+    const students = await Student.find({ status: { $in: ["GRADUATED", "LEFT"] }, personalDataErasedAt: { $exists: false } })
+      .select("name registerNumber batch status departmentId updatedAt")
+      .populate("departmentId", "code")
+      .sort({ batch: 1, registerNumber: 1 })
+      .limit(2000)
+      .lean();
+    const open = new Set(
+      (await ErasureRequest.find({ subjectType: "STUDENT", status: "REQUESTED" }).select("studentId").lean()).map((r) => String(r.studentId)),
+    );
+    return students.map((s) => {
+      const years = (Date.now() - new Date(s.updatedAt as Date).getTime()) / (365 * DAY);
+      return {
+        studentId: String(s._id),
+        name: s.name,
+        registerNumber: s.registerNumber,
+        batch: s.batch,
+        department: (s.departmentId as any)?.code,
+        status: s.status,
+        leftSince: s.updatedAt,
+        pastGuide: p.personalDataYearsAfterExit > 0 && years >= p.personalDataYearsAfterExit,
+        hasRequest: open.has(String(s._id)),
+      };
+    });
+  }
+
+  async requestStudentErasure(input: z.infer<typeof studentErasureInput>, user: Actor, req?: Request) {
+    this.assertOwner(user);
+    const s = await Student.findById(input.studentId).select("registerNumber status personalDataErasedAt").lean();
+    if (!s) throw AppError.notFound("Student not found.");
+    if (s.personalDataErasedAt) throw new AppError("This student's personal details have already been erased.", 409, "ERASURE_EXISTS");
+    if (s.status === "ACTIVE")
+      throw new AppError("Only graduated or departed students can have their personal details erased.", 409, "STUDENT_STILL_ACTIVE");
+    if (await ErasureRequest.exists({ studentId: s._id, status: "REQUESTED" }))
+      throw new AppError("There is already an erasure request for this student.", 409, "ERASURE_EXISTS");
+    const doc = await ErasureRequest.create({
+      subjectType: "STUDENT",
+      studentId: s._id,
+      registerNumber: s.registerNumber,
+      reason: input.reason,
+      requestedBy: new Types.ObjectId(user.id),
+      requestedByName: user.name ?? "Administrator",
+    });
+    await recordAudit({ userId: user.id, action: "ERASURE_REQUESTED", module: "GOVERNANCE", resource: "Student", resourceId: String(s._id), details: { reason: input.reason }, req } as any);
+    return doc.toObject();
+  }
+
+  /**
+   * Clears a student's name, email and section, and the counselling notes held about them.
+   * Published papers and patents keep the name as printed (they are public scholarly records);
+   * the register number is kept, shown masked, so every record stays linked.
+   */
+  private async applyStudentErasure(studentId: Types.ObjectId) {
+    const s = await Student.findById(studentId);
+    if (!s) throw AppError.notFound("Student not found.");
+    if (s.status === "ACTIVE") throw new AppError("The student is active again, so nothing was erased.", 409, "STUDENT_STILL_ACTIVE");
+    const label = erasedStudentLabel(s.registerNumber);
+    s.set("name", label);
+    s.set("email", undefined);
+    s.set("section", undefined);
+    s.set("personalDataErasedAt", new Date());
+    await s.save({ validateBeforeSave: false });
+    const mentoring = await StudentMentoring.updateMany(
+      { registerNumber: s.registerNumber },
+      {
+        $set: {
+          studentName: label,
+          "interactionRecords.$[].discussionPoints": "[erased]",
+          "interactionRecords.$[].actionPlan": "[erased]",
+          "interactionRecords.$[].outcome": "[erased]",
+        },
+        $unset: { academicConcerns: "", careerGuidance: "", attendanceIntervention: "", remarks: "", evidence: "", "interactionRecords.$[].note": "", "interactionRecords.$[].evidenceUrl": "" },
+      } as never,
+    );
+    const projects = await StudentProject.updateMany({ "students.studentId": s._id }, { $set: { "students.$[m].name": label } } as never, { arrayFilters: [{ "m.studentId": s._id }] });
+    const funded = await Project.updateMany({ "studentTeam.studentId": s._id }, { $set: { "studentTeam.$[m].name": label } } as never, { arrayFilters: [{ "m.studentId": s._id }] });
+    return {
+      erased: ["student.name", "student.email", "student.section", "mentoring.notes"],
+      counts: { mentoringRecords: mentoring.modifiedCount, studentProjects: projects.modifiedCount, fundedProjects: funded.modifiedCount },
+    };
+  }
+
   async decideErasure(
     id: string,
     input: z.infer<typeof decisionInput>,
@@ -526,10 +622,19 @@ class GovernanceService {
         userId: user.id,
         action: "ERASURE_CANCELLED",
         module: "GOVERNANCE",
-        resource: "Faculty",
-        resourceId: String(r.facultyId),
+        resource: r.subjectType === "STUDENT" ? "Student" : "Faculty",
+        resourceId: String(r.subjectType === "STUDENT" ? r.studentId : r.facultyId),
         req,
       } as any);
+      return r.toObject();
+    }
+    if (r.subjectType === "STUDENT") {
+      const out = await this.applyStudentErasure(r.studentId!);
+      r.status = "APPLIED";
+      r.erasedFields = out.erased;
+      await r.save();
+      await recordAudit({ userId: user.id, action: "ERASURE_APPLIED", module: "GOVERNANCE", resource: "Student", resourceId: String(r.studentId), details: { requestedBy: r.requestedByName, fields: out.erased, ...out.counts }, req } as any);
+      logger.info(`Personal details erased for student ${r.studentId} (approved by ${user.id}).`);
       return r.toObject();
     }
     const unset = Object.fromEntries(ERASED_FACULTY_FIELDS.map((k) => [k, ""]));

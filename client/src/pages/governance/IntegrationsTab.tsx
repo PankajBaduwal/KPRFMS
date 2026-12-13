@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Badge, Button, useToast } from "../../components";
 import {
+  apiKeysApi,
   integrationsApi,
   when,
+  type ApiKeyRecord,
+  type ApiKeyScope,
   type Integration,
   type IntegrationUpdate,
   type QsResult,
@@ -398,6 +401,174 @@ const QsImport: React.FC<{ enabled: boolean; onDone: () => void }> = ({
   );
 };
 
+const SCOPE_LABELS: Record<ApiKeyScope, string> = {
+  STAFF: "Staff accounts",
+  WORKLOAD: "Teaching workload",
+  FEEDBACK: "Student feedback scores",
+  RECORDS: "Research and event records",
+};
+
+/** Keys an ERP or HRMS uses to send data in; each key is shown once and acts with its creator's rights */
+const ApiKeys: React.FC = () => {
+  const toast = useToast();
+  const [keys, setKeys] = useState<ApiKeyRecord[] | null>(null);
+  const [name, setName] = useState("");
+  const [scopes, setScopes] = useState<ApiKeyScope[]>([]);
+  const [days, setDays] = useState("365");
+  const [shown, setShown] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    apiKeysApi.list().then(setKeys, (e) => setError(errorText(e)));
+  }, []);
+  useEffect(load, [load]);
+
+  const create = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await apiKeysApi.create({
+        name: name.trim(),
+        scopes,
+        expiresInDays: days ? Number(days) : undefined,
+      });
+      setShown(r.key);
+      setName("");
+      setScopes([]);
+      load();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (k: ApiKeyRecord) => {
+    try {
+      await apiKeysApi.revoke(k._id);
+      toast.addToast(`Key "${k.name}" revoked`, "info");
+      load();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  return (
+    <Section
+      title="ERP / HRMS API keys"
+      subtitle="Let your ERP or HRMS send staff, workload, feedback scores or records in directly, using the same columns as the Excel templates. A key acts with your rights and no more, stops working if you lose them, and every call is recorded in the audit log."
+    >
+      <div className="p-3">
+        {shown && (
+          <div className="alert alert-warning" role="status">
+            <strong>Copy this key now; it will not be shown again.</strong>
+            <code className="d-block my-2 text-break user-select-all">{shown}</code>
+            <span className="small">
+              Send it in the <code>X-API-Key</code> header to <code>/api/t/&lt;your institution&gt;/erp/v1/…</code>.
+            </span>
+            <div className="mt-2">
+              <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(shown)}>
+                Copy
+              </Button>{" "}
+              <Button size="sm" variant="ghost" onClick={() => setShown(null)}>
+                I have saved it
+              </Button>
+            </div>
+          </div>
+        )}
+        <div className="row g-2 align-items-end">
+          <div className="col-md-4">
+            <Field label="Name" htmlFor="ak-name" hint="Which system uses it, e.g. Campus ERP.">
+              <input id="ak-name" className="form-control form-control-sm" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          <div className="col-md-5">
+            <fieldset className="mb-3">
+              <legend className="form-label small fw-semibold mb-1">May send</legend>
+              {(Object.keys(SCOPE_LABELS) as ApiKeyScope[]).map((s) => (
+                <div className="form-check form-check-inline" key={s}>
+                  <input
+                    id={`ak-${s}`}
+                    className="form-check-input"
+                    type="checkbox"
+                    checked={scopes.includes(s)}
+                    onChange={(e) => setScopes((x) => (e.target.checked ? [...x, s] : x.filter((y) => y !== s)))}
+                  />
+                  <label className="form-check-label small" htmlFor={`ak-${s}`}>
+                    {SCOPE_LABELS[s]}
+                  </label>
+                </div>
+              ))}
+            </fieldset>
+          </div>
+          <div className="col-md-2">
+            <Field label="Expires after" htmlFor="ak-days">
+              <select id="ak-days" className="form-select form-select-sm" value={days} onChange={(e) => setDays(e.target.value)}>
+                <option value="90">90 days</option>
+                <option value="365">1 year</option>
+                <option value="730">2 years</option>
+                <option value="">Never</option>
+              </select>
+            </Field>
+          </div>
+          <div className="col-md-1 mb-3">
+            <Button size="sm" disabled={name.trim().length < 2 || !scopes.length} loading={busy} onClick={create}>
+              Create
+            </Button>
+          </div>
+        </div>
+        {error && (
+          <p className="text-danger small" role="alert">
+            {error}
+          </p>
+        )}
+        {keys && !keys.length && <p className="small text-muted mb-0">No keys yet.</p>}
+        {keys && keys.length > 0 && (
+          <div className="table-responsive">
+            <table className="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Key starts</th>
+                  <th scope="col">May send</th>
+                  <th scope="col">Last used</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span className="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {keys.map((k) => {
+                  const expired = k.expiresAt && new Date(k.expiresAt) < new Date();
+                  return (
+                    <tr key={k._id}>
+                      <td>
+                        {k.name}
+                        <span className="d-block small text-muted">by {k.createdByName ?? "—"}, {when(k.createdAt)}</span>
+                      </td>
+                      <td><code>{k.prefix}…</code></td>
+                      <td className="small">{k.scopes.map((s) => SCOPE_LABELS[s]).join(", ")}</td>
+                      <td className="small">{k.lastUsedAt ? `${when(k.lastUsedAt)} (${k.useCount} calls)` : "Never"}</td>
+                      <td>
+                        {k.revokedAt ? <Badge variant="neutral">Revoked</Badge> : expired ? <Badge variant="warning">Expired</Badge> : <Badge variant="success">Active</Badge>}
+                      </td>
+                      <td className="text-end">
+                        {!k.revokedAt && (
+                          <Button size="sm" variant="ghost" onClick={() => revoke(k)} aria-label={`Revoke key ${k.name}`}>
+                            Revoke
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+};
+
 export const IntegrationsTab: React.FC = () => {
   const [items, setItems] = useState<Integration[] | null>(null);
   const [error, setError] = useState("");
@@ -448,6 +619,7 @@ export const IntegrationsTab: React.FC = () => {
         enabled={items.find((i) => i.provider === "QS")?.enabled ?? false}
         onDone={load}
       />
+      <ApiKeys />
     </>
   );
 };

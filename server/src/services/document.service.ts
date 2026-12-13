@@ -24,6 +24,14 @@ import { AppError } from '../utils/AppError.js';
 import { AuthenticatedUser } from '../types/index.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
+import { FacultyCommittee } from '../models/FacultyCommittee.js';
+
+/** Records that list vault documents as their evidence */
+const EVIDENCE_HOLDERS = [
+  { kind: 'Course', model: FacultyCourse, title: 'title' },
+  { kind: 'Achievement', model: FacultyAchievement, title: 'title' },
+  { kind: 'Committee', model: FacultyCommittee, title: 'title' },
+] as const;
 
 export interface RequestAuditMeta {
   ipAddress?: string;
@@ -106,11 +114,12 @@ export class DocumentService {
   public async isReviewEvidence(user: AuthenticatedUser, doc: IDocument): Promise<boolean> {
     if (user.role !== ROLES.HOD && user.role !== ROLES.DEAN) return false;
     const where = { documentIds: doc._id, userId: { $ne: new Types.ObjectId(user.id) } };
-    const [course, achievement] = await Promise.all([
+    const [course, achievement, committee] = await Promise.all([
       FacultyCourse.findOne(where).select('departmentId').lean(),
       FacultyAchievement.findOne(where).select('departmentId').lean(),
+      FacultyCommittee.findOne(where).select('departmentId').lean(),
     ]);
-    const rec = course ?? achievement;
+    const rec = course ?? achievement ?? committee;
     if (!rec) return false;
     return user.role === ROLES.DEAN || (Boolean(user.departmentId) && String(rec.departmentId) === user.departmentId);
   }
@@ -212,6 +221,10 @@ export class DocumentService {
     if (!filters.includeArchived) {
       query.isArchived = false;
     }
+    // Older versions are reached through a document's history, not the main list
+    if (!filters.includeOldVersions) {
+      query.isLatest = { $ne: false };
+    }
 
     // Strict Authorization / Scope Enforcement
     if (user.role === ROLES.ADMIN || user.role === ROLES.PRINCIPAL || user.role === ROLES.DEAN) {
@@ -293,6 +306,111 @@ export class DocumentService {
         totalPages: Math.ceil(total / limit) || 1,
       },
     };
+  }
+
+  /**
+   * Upload a new version of a document. The old version stays downloadable; records still being
+   * prepared move to the new version, while verified records keep the version they were verified with.
+   */
+  async addVersion(
+    user: AuthenticatedUser,
+    id: string,
+    file: { buffer: Buffer; originalname: string; mimetype: string; size?: number },
+    note: string | undefined,
+    meta?: RequestAuditMeta
+  ) {
+    if (!Types.ObjectId.isValid(id)) throw AppError.badRequest('Invalid document ID.');
+    const old = await DocumentRecord.findById(id);
+    if (!old || old.isArchived) throw AppError.notFound('Document record not found.');
+    if (String(old.ownerId) !== user.id && user.role !== ROLES.ADMIN) throw AppError.forbidden('Only the person who uploaded this document can add a new version.');
+    if (old.isLatest === false) throw new AppError('A newer version already exists. Add the new version to the latest one.', 409, 'NOT_LATEST_VERSION');
+
+    const validated = validateUploadedFile(file.buffer, file.originalname, file.mimetype, MAX_FILE_SIZE_BYTES);
+    const stored = await this.storage.saveFile(file.buffer, validated.safeStoredFilename, old.documentType.toLowerCase());
+    const groupId = old.versionGroupId ?? old._id;
+    const next = await DocumentRecord.create({
+      title: old.title,
+      documentType: old.documentType,
+      originalFilename: validated.originalFilename,
+      storedFilename: stored.storedFilename,
+      storagePath: stored.storagePath,
+      mimeType: validated.mimeType,
+      fileSize: stored.fileSize,
+      fileHash: stored.fileHash,
+      ownerId: old.ownerId,
+      facultyId: old.facultyId,
+      departmentId: old.departmentId,
+      accessLevel: old.accessLevel,
+      relatedEntityType: old.relatedEntityType,
+      relatedEntityId: old.relatedEntityId,
+      metadata: old.metadata,
+      isArchived: false,
+      downloadCount: 0,
+      versionGroupId: groupId,
+      version: (old.version ?? 1) + 1,
+      isLatest: true,
+      previousVersionId: old._id,
+      versionNote: note?.trim() || undefined,
+    });
+    old.versionGroupId = groupId;
+    old.isLatest = false;
+    old.replacedAt = new Date();
+    await old.save();
+
+    const moved: string[] = [];
+    const kept: string[] = [];
+    for (const h of EVIDENCE_HOLDERS) {
+      const recs = await (h.model as any).find({ documentIds: old._id }).select(`status ${h.title}`).lean();
+      for (const r of recs) {
+        const label = `${h.kind}: ${r[h.title] ?? 'untitled'}`;
+        if (r.status === 'VERIFIED') {
+          kept.push(label);
+          continue;
+        }
+        await (h.model as any).updateOne({ _id: r._id, documentIds: old._id }, { $set: { 'documentIds.$': next._id } });
+        moved.push(label);
+      }
+    }
+
+    await auditService.recordAudit({
+      actor: user.id,
+      actorRole: user.role,
+      action: AUDIT_ACTIONS.DOCUMENT_VERSION_ADDED,
+      module: 'DOCUMENT',
+      resource: 'DOCUMENT',
+      resourceId: next._id.toString(),
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      details: { previousVersionId: old._id.toString(), version: next.version, note: next.versionNote, recordsMoved: moved.length, verifiedRecordsKept: kept.length },
+    });
+    return { document: next, recordsMoved: moved, verifiedRecordsKept: kept };
+  }
+
+  /** Every version of a document the viewer may open, newest first */
+  async versions(user: AuthenticatedUser, id: string) {
+    const doc = await this.getDocumentById(user, id);
+    const groupId = doc.versionGroupId ?? doc._id;
+    const all = await DocumentRecord.find({ $or: [{ _id: groupId }, { versionGroupId: groupId }], isArchived: false }).populate('ownerId', 'name').sort({ version: -1 });
+    const out = [];
+    for (const d of all) if (this.isAuthorized(user, d) || (await this.isReviewEvidence(user, d))) out.push(d.toObject());
+    return out;
+  }
+
+  /** Records that use this document (any version) as evidence, so one file can serve several records */
+  async usage(user: AuthenticatedUser, id: string) {
+    const doc = await this.getDocumentById(user, id);
+    const groupId = doc.versionGroupId ?? doc._id;
+    const ids = (await DocumentRecord.find({ $or: [{ _id: groupId }, { versionGroupId: groupId }] }).select('_id version').lean()).map((d) => d);
+    const versionOf = new Map(ids.map((d) => [String(d._id), d.version ?? 1]));
+    const out: Array<{ kind: string; recordId: string; title: string; status: string; academicYear?: string; version: number }> = [];
+    for (const h of EVIDENCE_HOLDERS) {
+      const recs = await (h.model as any).find({ documentIds: { $in: ids.map((d) => d._id) } }).select(`status academicYear documentIds ${h.title}`).lean();
+      for (const r of recs) {
+        const used = (r.documentIds as Types.ObjectId[]).map(String).find((x) => versionOf.has(x));
+        out.push({ kind: h.kind, recordId: String(r._id), title: r[h.title] ?? 'Untitled', status: r.status, academicYear: r.academicYear, version: versionOf.get(used ?? '') ?? 1 });
+      }
+    }
+    return out;
   }
 
   /**

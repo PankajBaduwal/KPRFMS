@@ -6,6 +6,7 @@ import {
   when,
   type DataPolicy,
   type ErasureCandidate,
+  type StudentErasureCandidate,
   type GovernanceOverview,
 } from "../../services/governance.service";
 import { useAuthStore } from "../../stores/authStore";
@@ -68,7 +69,9 @@ export const DataGovernanceTab: React.FC = () => {
   const [exportReason, setExportReason] = useState("");
   const [includeFiles, setIncludeFiles] = useState(false);
   const [candidates, setCandidates] = useState<ErasureCandidate[] | null>(null);
-  const [erase, setErase] = useState<ErasureCandidate | null>(null);
+  const [students, setStudents] = useState<StudentErasureCandidate[] | null>(null);
+  // Whose erasure is being requested: a departed staff member or a graduated student
+  const [erase, setErase] = useState<{ kind: "FACULTY" | "STUDENT"; id: string; name: string } | null>(null);
   const [eraseReason, setEraseReason] = useState("");
 
   const load = useCallback(async () => {
@@ -336,7 +339,7 @@ export const DataGovernanceTab: React.FC = () => {
                       size="sm"
                       variant="ghost"
                       disabled={c.hasRequest}
-                      onClick={() => setErase(c)}
+                      onClick={() => setErase({ kind: "FACULTY", id: c.facultyId, name: c.name })}
                     >
                       {c.hasRequest ? "Already requested" : "Request erasure"}
                     </Button>
@@ -346,6 +349,39 @@ export const DataGovernanceTab: React.FC = () => {
             )}
           </div>
         )}
+        <div className="p-3 border-bottom">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span className="small">
+              <strong>Graduated and departed students.</strong> Clears the student's name (shown afterwards as "Former student" with the last digits of the register number), email, section and the mentoring notes held about them. Names printed on published papers and patents stay, and the register number is kept so records stay linked.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              loading={busy === "stud"}
+              onClick={() => act("stud", async () => setStudents(await governanceApi.studentCandidates()))}
+            >
+              List students
+            </Button>
+          </div>
+          {students &&
+            (students.length === 0 ? (
+              <p className="small text-muted mb-0 mt-2">No graduated or departed students left to erase.</p>
+            ) : (
+              <ul className="list-unstyled mb-0 mt-2" style={{ maxHeight: 280, overflowY: "auto" }}>
+                {students.map((s) => (
+                  <li key={s.studentId} className="d-flex flex-wrap justify-content-between align-items-center gap-2 py-1 border-bottom">
+                    <span className="small">
+                      <strong>{s.name}</strong> {s.registerNumber} · {s.batch} {s.department && `· ${s.department}`} · {s.status === "GRADUATED" ? "graduated" : "left"}
+                      {s.pastGuide && <Badge variant="warning">Past the retention guide</Badge>}
+                    </span>
+                    <Button size="sm" variant="ghost" disabled={s.hasRequest} onClick={() => setErase({ kind: "STUDENT", id: s.studentId, name: `${s.name} (${s.registerNumber})` })}>
+                      {s.hasRequest ? "Already requested" : "Request erasure"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </div>
         {data.erasures.length === 0 ? (
           <Empty icon="bi-eraser" text="No erasure requests." />
         ) : (
@@ -365,7 +401,7 @@ export const DataGovernanceTab: React.FC = () => {
                 {data.erasures.map((r) => (
                   <tr key={r._id}>
                     <td className="small">
-                      {r.facultyName} ({r.employeeId})
+                      {r.subjectType === "STUDENT" ? `Student ${r.registerNumber}` : `${r.facultyName} (${r.employeeId})`}
                       <div className="text-muted">{r.reason}</div>
                     </td>
                     <td className="small">
@@ -406,7 +442,7 @@ export const DataGovernanceTab: React.FC = () => {
                               loading={busy === `ok-${r._id}`}
                               onClick={() =>
                                 window.confirm(
-                                  `Erase the personal details of ${r.facultyName}? This cannot be undone.`,
+                                  `Erase the personal details of ${r.subjectType === "STUDENT" ? `student ${r.registerNumber}` : r.facultyName}? This cannot be undone.`,
                                 ) &&
                                 act(
                                   `ok-${r._id}`,
@@ -527,16 +563,16 @@ export const DataGovernanceTab: React.FC = () => {
                   (await act(
                     "erase",
                     () =>
-                      governanceApi.requestErasure(
-                        erase.facultyId,
-                        eraseReason.trim(),
-                      ),
+                      erase.kind === "STUDENT"
+                        ? governanceApi.requestStudentErasure(erase.id, eraseReason.trim())
+                        : governanceApi.requestErasure(erase.id, eraseReason.trim()),
                     "Requested; a second person must approve it",
                   ))
                 ) {
                   setErase(null);
                   setEraseReason("");
-                  setCandidates(await governanceApi.candidates());
+                  if (erase.kind === "STUDENT") setStudents(await governanceApi.studentCandidates());
+                  else setCandidates(await governanceApi.candidates());
                 }
               }}
             >

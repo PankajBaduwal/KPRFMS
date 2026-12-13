@@ -158,6 +158,17 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
   const [docNames, setDocNames] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Evidence already in the vault can serve several records (one appointment order, many committees)
+  const myId = useAuthStore((st) => st.user?.id);
+  const [vault, setVault] = useState<Array<{ _id: string; title: string }> | null>(null);
+  const openVault = async () => {
+    try {
+      const r = await documentService.getDocuments({ ownerId: myId, limit: 100, sortBy: 'createdAt', sortOrder: 'desc' } as any);
+      setVault(r.items.filter((d: any) => String(d.ownerId?._id ?? d.ownerId) === myId).map((d: any) => ({ _id: d._id, title: d.title })));
+    } catch (e) {
+      setError(formatErrorMessage(e, 'Your documents could not be listed.'));
+    }
+  };
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
   const evidenceNeeded = isCourse || isCommittee || options.evidenceRequiredAchievements.includes(f.category);
   const noun = isCourse ? 'course or certification' : isCommittee ? 'committee membership' : 'achievement';
@@ -352,6 +363,37 @@ const RecordForm: React.FC<{ kind: Kind; options: Options; record: Rec | null; d
             {uploading ? `Uploading… ${uploading}%` : 'Upload file'}
             <input type="file" accept=".pdf,.png,.jpg,.jpeg" hidden disabled={uploading > 0} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           </label>
+          {vault === null ? (
+            <button type="button" className="fd-btn" onClick={openVault}>
+              Choose from my documents
+            </button>
+          ) : (
+            <span className="d-inline-flex align-items-center gap-2">
+              <label className="visually-hidden" htmlFor="ds-vault">
+                Choose one of your documents
+              </label>
+              <select
+                id="ds-vault"
+                className="form-select form-select-sm w-auto"
+                value=""
+                onChange={(e) => {
+                  const d = vault.find((x) => x._id === e.target.value);
+                  if (!d) return;
+                  setDocIds((x) => (x.includes(d._id) ? x : [...x, d._id]));
+                  setDocNames((n) => ({ ...n, [d._id]: d.title }));
+                }}
+              >
+                <option value="">{vault.length ? 'Choose a document…' : 'You have no documents yet'}</option>
+                {vault
+                  .filter((d) => !docIds.includes(d._id))
+                  .map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.title}
+                    </option>
+                  ))}
+              </select>
+            </span>
+          )}
         </div>
 
         {error && (

@@ -4,8 +4,10 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { integrationService, integrationInput, qsImportInput } from '../services/integration.service.js';
 import { reminderService, ruleInput, REMINDER_INFO } from '../services/reminder.service.js';
-import { governanceService, policyInput, exportInput, erasureInput, decisionInput } from '../services/governance.service.js';
+import { governanceService, policyInput, exportInput, erasureInput, studentErasureInput, decisionInput } from '../services/governance.service.js';
 import { customBuilderService, fieldInput, valuesInput, reportInput, runQuery } from '../services/custom-builder.service.js';
+import { apiKeyService, keyInput } from '../services/api-key.service.js';
+import { rolePermissionService, policyInput as permissionInput } from '../services/role-permission.service.js';
 import type { AuthenticatedRequest } from '../types/index.js';
 
 /**
@@ -83,8 +85,18 @@ governanceRoutes.get(
     res.download(f.file, f.name);
   })
 );
+// Adjustable role permissions
+governanceRoutes.get('/permissions', h(async (req) => [await rolePermissionService.view(user(req)), 'Role permissions']));
+governanceRoutes.put('/permissions', h(async (req) => [await rolePermissionService.update(permissionInput.parse(req.body ?? {}), user(req), req), 'Role permissions saved']));
+
+// ERP / HRMS API keys (the key itself is returned once, on creation)
+governanceRoutes.get('/api-keys', h(async (req) => [await apiKeyService.list(user(req)), 'API keys']));
+governanceRoutes.post('/api-keys', h(async (req) => [await apiKeyService.create(keyInput.parse(req.body ?? {}), user(req), req), 'API key created. Copy it now: it will not be shown again.', 201]));
+governanceRoutes.delete('/api-keys/:id', h(async (req) => [await apiKeyService.revoke(id(req.params.id), user(req), req), 'API key revoked']));
 governanceRoutes.get('/erasure/candidates', h(async (req) => [await governanceService.erasureCandidates(user(req)), 'Departed members']));
 governanceRoutes.post('/erasure', h(async (req) => [await governanceService.requestErasure(erasureInput.parse(req.body ?? {}), user(req), req), 'Erasure requested; a second person must approve it', 201]));
+governanceRoutes.get('/erasure/students', h(async (req) => [await governanceService.studentErasureCandidates(user(req)), 'Graduated and departed students']));
+governanceRoutes.post('/erasure/students', h(async (req) => [await governanceService.requestStudentErasure(studentErasureInput.parse(req.body ?? {}), user(req), req), 'Erasure requested; a second person must approve it', 201]));
 governanceRoutes.post('/erasure/:id/decide', h(async (req) => [await governanceService.decideErasure(id(req.params.id), decisionInput.parse(req.body ?? {}), user(req), req), 'Decision recorded']));
 
 // ---------------- Custom fields (optional module) ----------------

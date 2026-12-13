@@ -27,6 +27,9 @@ import { StudentProject } from '../models/StudentProject.js';
 import { Prototype } from '../models/Prototype.js';
 import { StudentFeedback, type IStudentFeedback } from '../models/StudentFeedback.js';
 import { FUNDED_STATUSES } from './funding-lifecycle.js';
+import { ResearchLink } from '../models/ResearchLink.js';
+import { PartnerInstitution } from '../models/PartnerInstitution.js';
+import { qsTier } from './partner-institution.service.js';
 import { combineFeedback, studentFeedbackService } from './student-feedback.service.js';
 import { academicYearRange } from '../utils/academicYear.js';
 
@@ -69,15 +72,56 @@ const links = (...xs: unknown[]): string[] => {
 const inIds = (ctx: BulkContext) => ({ $in: ctx.facultyIds });
 const inYears = (ctx: BulkContext) => ({ $in: ctx.academicYears });
 
+type PubExtras = Record<'fundingClasses' | 'partnerTypes' | 'qsBands' | 'partnerCountries' | 'partnerIds', string[]>;
+const NO_EXTRAS: PubExtras = { fundingClasses: ['NOT_FUNDED'], partnerTypes: [], qsBands: [], partnerCountries: [], partnerIds: [] };
+const BAND_CUTS: Array<[string, number]> = [['TOP_50', 50], ['TOP_100', 100], ['TOP_200', 200], ['TOP_500', 500], ['TOP_1000', 1000]];
+const TIER_LIMIT: Record<string, number> = { TOP_50: 50, TOP_100: 100, TOP_200: 200, TOP_500: 500, TOP_1000: 1000 };
+
+/**
+ * Funding and partner details of each shared publication record, worked out when read so they
+ * follow the grant's current status: funded only through a verified link to a funded project.
+ */
+export async function publicationExtras(canon: Array<{ _id: unknown; partnerInstitutionIds?: unknown[]; authors?: Array<{ kind: string; affiliations?: Array<{ country?: string }> }> }>) {
+  const out = new Map<string, PubExtras>();
+  if (!canon.length) return out;
+  const links = await ResearchLink.find(q({ sourceKind: 'PROJECT', outcomeKind: 'PUBLICATION', outcomeId: { $in: canon.map((c) => c._id) } }))
+    .select('sourceId outcomeId')
+    .lean();
+  const projects = links.length
+    ? await Project.find(q({ _id: { $in: links.map((l) => l.sourceId) }, verificationStatus: 'VERIFIED', status: { $in: FUNDED_STATUSES } }))
+        .select('grantCategory')
+        .lean()
+    : [];
+  const funded = new Map(projects.map((p) => [id(p._id), p.grantCategory]));
+  const partnerIds = [...new Set(canon.flatMap((c) => (c.partnerInstitutionIds ?? []).map(id)))];
+  const partners = partnerIds.length ? await PartnerInstitution.find(q({ _id: { $in: partnerIds } })).select('type country qsRankings').lean() : [];
+  const byId = new Map(partners.map((p) => [id(p._id), p]));
+  for (const c of canon) {
+    const cats = links.filter((l) => id(l.outcomeId) === id(c._id) && funded.has(id(l.sourceId))).map((l) => funded.get(id(l.sourceId)));
+    const fundingClasses = cats.length ? ['FUNDED', ...(cats.includes('SEED') ? ['SEED_FUNDED'] : []), ...(cats.some((x) => x !== 'SEED') ? ['SPONSORED_FUNDED'] : [])] : ['NOT_FUNDED'];
+    const ps = (c.partnerInstitutionIds ?? []).map((x) => byId.get(id(x))).filter(Boolean) as typeof partners;
+    const bands = new Set<string>();
+    for (const p of ps) {
+      const tier = qsTier(p.qsRankings ?? []);
+      if (tier === 'UNRANKED' || tier === 'RANKED') bands.add('UNRANKED');
+      else for (const [band, cut] of BAND_CUTS) if (TIER_LIMIT[tier] <= cut) bands.add(band);
+    }
+    const countries = new Set<string>([...ps.map((p) => p.country), ...(c.authors ?? []).filter((a) => a.kind === 'EXTERNAL').flatMap((a) => (a.affiliations ?? []).map((f) => f.country))].filter(Boolean) as string[]);
+    out.set(id(c._id), { fundingClasses, partnerTypes: [...new Set(ps.map((p) => p.type))], qsBands: [...bands], partnerCountries: [...countries], partnerIds: ps.map((p) => id(p._id)) });
+  }
+  return out;
+}
+
 const LOADERS: Record<Metric, Loader> = {
   async PUBLICATIONS(ctx) {
     const rows = await Publication.find(q({ facultyId: inIds(ctx), academicYear: inYears(ctx), claimRole: { $ne: 'SUPERVISOR' }, verificationStatus: { $in: COUNTED } }))
       .select('facultyId academicYear title publicationType indexing quartile authorPosition verificationStatus publicationDate canonicalId doi url pdfUrl')
       .lean();
     const canon = await CanonicalPublication.find(q({ _id: { $in: rows.map((r) => r.canonicalId).filter(Boolean) } }))
-      .select('collaborationTags')
+      .select('collaborationTags partnerInstitutionIds authors.kind authors.affiliations.country')
       .lean();
     const tags = new Map(canon.map((c) => [id(c._id), c.collaborationTags ?? []]));
+    const extra = await publicationExtras(canon);
     return rows.map((r) => ({
       facultyId: id(r.facultyId),
       academicYear: r.academicYear,
@@ -90,7 +134,13 @@ const LOADERS: Record<Metric, Loader> = {
       verified: r.verificationStatus === 'VERIFIED',
       status: r.verificationStatus,
       role: r.authorPosition,
-      attrs: { publicationType: r.publicationType, indexing: r.indexing, quartile: r.quartile, collaborationTags: r.canonicalId ? tags.get(id(r.canonicalId)) ?? [] : [] },
+      attrs: {
+        publicationType: r.publicationType,
+        indexing: r.indexing,
+        quartile: r.quartile,
+        collaborationTags: r.canonicalId ? tags.get(id(r.canonicalId)) ?? [] : [],
+        ...(extra.get(id(r.canonicalId)) ?? NO_EXTRAS),
+      },
     }));
   },
 

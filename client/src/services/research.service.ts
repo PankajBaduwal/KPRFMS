@@ -172,6 +172,7 @@ export interface ResearchSummary {
     sharedAcrossDepartments: number;
     departmentPairs: Array<{ a: string; b: string; publications: number }>;
     byCollaboration: Record<string, number>;
+    byFunding?: Record<string, number>;
     byIndexing: Record<string, number>;
     byType: Record<string, number>;
     collaboration: {
