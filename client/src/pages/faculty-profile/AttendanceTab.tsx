@@ -20,7 +20,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ profile }) => {
                 nextStep="The semester summary will appear here once attendance is recorded."
               />
             ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-4)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 'var(--space-4)' }}>
               <div style={{ padding: 'var(--space-3)', background: 'var(--color-background)', borderRadius: 'var(--radius-sm)' }}>
                 <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Total Working Days</div>
                 <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{profile.attendance.totalWorkingDays}</div>

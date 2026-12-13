@@ -317,7 +317,7 @@ export const DeanConsolePage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(310px, 100%), 1fr))',
           gap: '1rem',
           marginBottom: '1.5rem',
         }}
@@ -487,7 +487,7 @@ export const DeanConsolePage: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))',
             gap: '0.85rem',
           }}
         >
@@ -1143,7 +1143,7 @@ export const DeanConsolePage: React.FC = () => {
             style={{
               padding: '1.25rem',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
               gap: '1rem',
             }}
           >

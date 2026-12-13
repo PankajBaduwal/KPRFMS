@@ -68,6 +68,7 @@ import { AttendanceTab } from './faculty-profile/AttendanceTab';
 import { AppraisalTab } from './faculty-profile/AppraisalTab';
 import { DocumentsTab } from './faculty-profile/DocumentsTab';
 import { AuditTab } from './faculty-profile/AuditTab';
+import { menteeCount, menteeBatches, projectFigures, featuredProject } from '../utils/facultyFigures';
 
 // Profile tabs that belong to the Teaching module; hidden while it is switched off
 const TEACHING_TABS: string[] = FEATURES.TEACHING ? [] : ['teaching', 'workload'];
@@ -647,19 +648,18 @@ export const FacultyProfilePage: React.FC = () => {
   const confPubs =
     profile.publications?.filter((p) => p.publicationType === 'CONFERENCE').length ||
     (profile.conferences?.length || 0);
-  const recentPubs = (profile.publications || []).slice(0, 2);
+  const pubTime = (p: any) => (p.publicationDate ? new Date(p.publicationDate).getTime() : 0);
+  const recentPubs = [...(profile.publications || [])].sort((a, b) => pubTime(b) - pubTime(a)).slice(0, 3);
 
-  const totalFundedProjects = profile.fundedProjects?.length || 0;
-  const totalSanctionedAmt = profile.fundedProjects?.reduce((acc, p) => acc + (p.grantAmount || 0), 0) || 0;
-  const ongoingProjects = profile.fundedProjects?.filter((p) => p.status === 'ONGOING').length || 0;
-  const completedProjects = profile.fundedProjects?.filter((p) => p.status === 'COMPLETED').length || 0;
-  const topProject = profile.fundedProjects?.[0];
+  const projFig = projectFigures(profile);
+  const totalFundedProjects = projFig.total;
+  const totalSanctionedAmt = projFig.sanctioned;
+  const ongoingProjects = projFig.live;
+  const completedProjects = projFig.completed;
+  const topProject = featuredProject(profile) as any;
 
-  const menteesCount =
-    profile.studentMentoring?.reduce((acc: number, curr: any) => acc + (curr.studentCount || curr.mentees?.length || 0), 0) ||
-    0;
-  const batchesMentored =
-    profile.studentMentoring?.map((b: any) => b.batch || b.academicYear).filter(Boolean) || [];
+  const menteesCount = menteeCount(profile);
+  const batchesMentored = menteeBatches(profile);
   const guidedProjectsCount = profile.studentProjects?.length || 0;
   const ugProjectsCount = profile.studentProjects?.filter((p: any) => p.projectType === 'UG').length || 0;
   const pgProjectsCount = profile.studentProjects?.filter((p: any) => p.projectType === 'PG').length || 0;
@@ -695,32 +695,44 @@ export const FacultyProfilePage: React.FC = () => {
     profile.publications?.filter((p) => p.verificationStatus === 'SUBMITTED' || p.verificationStatus === 'UNDER_REVIEW').length || 0;
   const totalPendingVerification = pendingQuals + pendingExp + pendingPubs;
 
+  // Tabs in groups (profile, teaching, research, students, records); a divider separates groups
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: 'bi-grid-1x2' },
-    { id: 'academic', label: 'Academic', icon: 'bi-mortarboard' },
-    { id: 'teaching', label: 'Teaching', icon: 'bi-easel' },
-    { id: 'research', label: 'Research', icon: 'bi-lightbulb' },
-    { id: 'publications', label: 'Publications', icon: 'bi-journal-bookmark' },
-    { id: 'projects', label: 'Projects', icon: 'bi-folder2-open' },
-    { id: 'students', label: 'Students', icon: 'bi-people' },
-    { id: 'phd', label: 'PhD', icon: 'bi-mortarboard-fill' },
-    { id: 'activities', label: 'Activities', icon: 'bi-trophy' },
-    { id: 'workload', label: 'Workload', icon: 'bi-clock-history' },
-    { id: 'attendance', label: 'Attendance', icon: 'bi-calendar-check' },
-    { id: 'leave', label: 'Leave', icon: 'bi-calendar-x' },
-    { id: 'appraisal', label: 'Appraisal', icon: 'bi-award' },
-    { id: 'documents', label: 'Documents', icon: 'bi-file-earmark-text' },
-    { id: 'audit', label: 'Audit', icon: 'bi-shield-check' },
+    { id: 'overview', label: 'Overview', icon: 'bi-grid-1x2', group: 'profile' },
+    { id: 'academic', label: 'Academic', icon: 'bi-mortarboard', group: 'profile' },
+    { id: 'documents', label: 'Documents', icon: 'bi-file-earmark-text', group: 'profile' },
+    { id: 'teaching', label: 'Teaching', icon: 'bi-easel', group: 'teaching' },
+    { id: 'workload', label: 'Workload', icon: 'bi-clock-history', group: 'teaching' },
+    { id: 'attendance', label: 'Attendance', icon: 'bi-calendar-check', group: 'teaching' },
+    { id: 'leave', label: 'Leave', icon: 'bi-calendar-x', group: 'teaching' },
+    { id: 'publications', label: 'Publications', icon: 'bi-journal-bookmark', group: 'research' },
+    { id: 'research', label: 'Research & IPR', icon: 'bi-lightbulb', group: 'research' },
+    { id: 'projects', label: 'Projects', icon: 'bi-folder2-open', group: 'research' },
+    { id: 'activities', label: 'Activities', icon: 'bi-trophy', group: 'research' },
+    { id: 'students', label: 'Students', icon: 'bi-people', group: 'students' },
+    { id: 'phd', label: 'PhD', icon: 'bi-mortarboard-fill', group: 'students' },
+    { id: 'appraisal', label: 'Appraisal', icon: 'bi-award', group: 'records' },
+    { id: 'audit', label: 'Audit', icon: 'bi-shield-check', group: 'records' },
     ...(isLeadership
       ? [
           {
             id: 'review_queue',
             label: `Review Queue ${pendingReviewCount > 0 ? `(${pendingReviewCount})` : ''}`,
             icon: 'bi-check2-square',
+            group: 'records',
           },
         ]
       : []),
   ];
+  const shownTabs = tabs.filter((tab) => !TEACHING_TABS.includes(tab.id));
+  const tabGroups = [
+    { id: 'profile', label: 'Profile', icon: 'bi-person-vcard' },
+    { id: 'teaching', label: 'Teaching', icon: 'bi-easel' },
+    { id: 'research', label: 'Research', icon: 'bi-journal-text' },
+    { id: 'students', label: 'Students', icon: 'bi-people' },
+    { id: 'records', label: 'Records', icon: 'bi-folder-check' },
+  ];
+  const shownGroups = tabGroups.filter((g) => shownTabs.some((t) => t.group === g.id));
+  const activeGroup = shownTabs.find((t) => t.id === activeTab)?.group || 'profile';
 
   return (
     <div>
@@ -735,6 +747,7 @@ export const FacultyProfilePage: React.FC = () => {
       {/* Profile Header Card */}
       <FacultyProfileHeader
         profile={profile}
+        onOpenTab={(tab) => setActiveTab(TEACHING_TABS.includes(tab) ? 'overview' : tab)}
         actions={
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             {isOwner && (
@@ -756,31 +769,52 @@ export const FacultyProfilePage: React.FC = () => {
         }
       />
 
-      {/* Institutional Tabs Navigation */}
-      <div
-        className="profile-tabs-nav-bar"
-        role="tablist"
-        aria-label="Faculty Profile Dossier Sections"
-      >
-        {tabs.filter((tab) => !TEACHING_TABS.includes(tab.id)).map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={`tab-${tab.id}`}
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`tabpanel-${tab.id}`}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
-              className={`profile-tab-button ${isActive ? 'active' : ''}`}
-            >
-              <i className={`bi ${tab.icon}`} aria-hidden="true" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Section navigation: five groups, then the pages inside the chosen group */}
+      <nav className="profile-nav" aria-label="Profile sections">
+        <div className="profile-nav-groups">
+          {shownGroups.map((g) => {
+            const isActive = g.id === activeGroup;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                aria-pressed={isActive}
+                className={`profile-nav-group${isActive ? ' active' : ''}`}
+                onClick={() => {
+                  if (!isActive) setActiveTab(shownTabs.find((t) => t.group === g.id)!.id);
+                }}
+              >
+                <i className={`bi ${g.icon}`} aria-hidden="true" />
+                <span>{g.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className="profile-tabs-nav-bar"
+          role="tablist"
+          aria-label={`${shownGroups.find((g) => g.id === activeGroup)?.label || 'Profile'} pages`}
+        >
+          {shownTabs.filter((tab) => tab.group === activeGroup).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`tab-${tab.id}`}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`tabpanel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                className={`profile-tab-button ${isActive ? 'active' : ''}`}
+              >
+                <i className={`bi ${tab.icon}`} aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Tab 1: Overview (9 Institutional Dimensions) */}
       {activeTab === 'overview' && <OverviewTab activeSubjects={activeSubjects} batchesMentored={batchesMentored} completedPhdScholars={completedPhdScholars} completedProjects={completedProjects} confPubs={confPubs} consultancyRevenue={consultancyRevenue} formatINR={formatINR} grantedPatents={grantedPatents} guidedProjectsCount={guidedProjectsCount} highestQualification={highestQualification} industryExpYears={industryExpYears} isLeadership={isLeadership} isOwner={isOwner} journalPubs={journalPubs} menteesCount={menteesCount} ongoingPhdScholars={ongoingPhdScholars} ongoingProjects={ongoingProjects} pendingExp={pendingExp} pendingPubs={pendingPubs} pendingQuals={pendingQuals} pendingReviewCount={pendingReviewCount} pgProjectsCount={pgProjectsCount} profile={profile} recentPubs={recentPubs} researchExpYears={researchExpYears} researchInterests={researchInterests} scopusSciPubs={scopusSciPubs} setActiveTab={setActiveTab} teachingExpYears={teachingExpYears} topProject={topProject} totalConsultancy={totalConsultancy} totalCopyrights={totalCopyrights} totalExperienceYears={totalExperienceYears} totalFundedProjects={totalFundedProjects} totalPatents={totalPatents} totalPendingVerification={totalPendingVerification} totalPhdScholars={totalPhdScholars} totalPubs={totalPubs} totalSanctionedAmt={totalSanctionedAmt} totalWorkloadHours={totalWorkloadHours} ugProjectsCount={ugProjectsCount} weeklyTimetableSessions={weeklyTimetableSessions} workloadAdmin={workloadAdmin} workloadLab={workloadLab} workloadProject={workloadProject} workloadStatus={workloadStatus} workloadTheory={workloadTheory} />}
@@ -822,7 +856,7 @@ export const FacultyProfilePage: React.FC = () => {
       {activeTab === 'leave' && (
         <div className="card-custom">
           <h2 className="card-title">Leave balance</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 'var(--space-4)' }}>
             <div style={{ padding: 'var(--space-3)', background: 'var(--color-background)', borderRadius: 'var(--radius-sm)' }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Casual Leave (CL)</div>
               <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{profile.leave?.casualLeaveBalance || 0} Days</div>

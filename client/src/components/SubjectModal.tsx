@@ -144,7 +144,7 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
         {error && <Alert variant="danger">{error}</Alert>}
 
         {/* Basic Identification */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <Input
             label="Subject Code *"
             value={subjectCode}
@@ -163,7 +163,7 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
         </div>
 
         {/* Academic Program & Department */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <Input
             label="Department *"
             value={department}
@@ -181,7 +181,7 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
         </div>
 
         {/* Semester, Academic Year, Batch & Section */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <Select
             label="Semester *"
             value={String(semester)}

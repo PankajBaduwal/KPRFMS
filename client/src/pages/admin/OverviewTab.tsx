@@ -17,7 +17,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ overview, setActiveTab
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
                 gap: '1rem',
               }}
             >
@@ -119,7 +119,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ overview, setActiveTab
             </div>
   
             {/* Role Distribution & Institution Card */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(350px, 100%), 1fr))', gap: '1.5rem' }}>
               <div
                 style={{
                   backgroundColor: '#fff',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { platformApi } from './api';
@@ -50,6 +50,28 @@ export const PlatformLayout: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Slide-out menu on small screens: the page behind does not scroll, Escape closes it,
+  // and it closes itself if the window grows back to the desktop layout
+  useEffect(() => {
+    if (!menuOpen) return;
+    const drawer = window.matchMedia('(max-width: 900px)');
+    const { overflow } = document.body.style;
+    if (drawer.matches) document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    const onResize = () => {
+      if (!drawer.matches) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    drawer.addEventListener('change', onResize);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', onKey);
+      drawer.removeEventListener('change', onResize);
+    };
+  }, [menuOpen]);
   const { data: me, isLoading, isError } = useQuery({
     queryKey: ['platform', 'me'],
     queryFn: platformApi.me,
@@ -134,6 +156,7 @@ export const PlatformLayout: React.FC = () => {
       </header>
 
       <div className="pc-shell">
+        <div className={`pc-side-backdrop ${menuOpen ? 'is-open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
         <aside className={`pc-side ${menuOpen ? 'is-open' : ''}`} aria-label="Platform navigation">
           {NAV.map((g) => (
             <nav key={g.group} aria-label={g.group}>

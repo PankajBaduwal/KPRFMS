@@ -136,6 +136,9 @@ const FREQUENT_IDS = [
   'profile-edit',
 ];
 
+/** The shortest list, for the dashboard's side column: the everyday "add" and "apply" tasks. */
+const COMPACT_IDS = ['apply-leave', 'add-publication', 'add-activity', 'add-course', 'add-project', 'appraisal', 'upload-document', 'mentoring'];
+
 const CATEGORY_TABS = [
   { id: 'frequent', label: 'Top shortcuts', icon: 'bi-star-fill' },
   { id: 'research', label: 'Research & IPR', icon: 'bi-journal-richtext' },
@@ -147,7 +150,7 @@ const CATEGORY_TABS = [
 
 type CategoryTabId = (typeof CATEGORY_TABS)[number]['id'];
 
-export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalLabel }) => {
+export const QuickActions: React.FC<{ appraisalLabel?: string; compact?: boolean }> = ({ appraisalLabel, compact = false }) => {
   const { enabledModules } = useInstitution();
   const [activeTab, setActiveTab] = useState<CategoryTabId>('frequent');
   const [open, setOpen] = useState(false);
@@ -168,6 +171,7 @@ export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalL
 
   // Actions displayed in the current category tab
   const displayedActions = useMemo(() => {
+    if (compact) return COMPACT_IDS.map((id) => all.find((a) => a.id === id)).filter((a): a is QuickAction => Boolean(a));
     switch (activeTab) {
       case 'frequent':
         return FREQUENT_IDS.map((id) => all.find((a) => a.id === id)).filter((a): a is QuickAction => Boolean(a));
@@ -191,7 +195,7 @@ export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalL
       default:
         return all;
     }
-  }, [activeTab, all, groups]);
+  }, [activeTab, all, groups, compact]);
 
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -201,11 +205,11 @@ export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalL
     : groups;
 
   return (
-    <section className="fx-card" aria-labelledby="fx-qa-title">
+    <section className={`fx-card ${compact ? 'fx-qa-compact' : ''}`} aria-labelledby="fx-qa-title">
       <div className="fx-card-head">
         <div>
           <h2 id="fx-qa-title" className="fx-h2">Quick actions</h2>
-          <p className="fx-sub">Common tasks and shortcuts for your faculty workspace.</p>
+          <p className="fx-sub">{compact ? 'Everyday tasks, one tap away.' : 'Common tasks and shortcuts for your faculty workspace.'}</p>
         </div>
         <button type="button" className="fx-link-btn" aria-expanded={open} aria-controls="fx-qa-all" onClick={() => setOpen((v) => !v)}>
           {open ? 'Hide all actions' : `View all actions (${all.length})`}
@@ -213,6 +217,7 @@ export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalL
       </div>
 
       {/* Category domain tabs */}
+      {!compact && (
       <div className="fx-qa-tabs" role="tablist" aria-label="Quick action categories">
         {CATEGORY_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -231,6 +236,7 @@ export const QuickActions: React.FC<{ appraisalLabel?: string }> = ({ appraisalL
           );
         })}
       </div>
+      )}
 
       {/* Action chips for selected tab */}
       <ul className="fx-qa-frequent">

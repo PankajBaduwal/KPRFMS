@@ -396,7 +396,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 hint="Descriptive name used for audit search and accreditation reporting"
               />
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
                 <Select
                   label="Document Category *"
                   options={Object.entries(DOCUMENT_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
@@ -422,7 +422,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </div>
 
               {/* Related Record Linkage */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
                 <Select
                   label="Related Record Type"
                   options={[

@@ -521,7 +521,7 @@
 /* Card Grid View */
 .pub-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
   gap: 1.25rem;
   margin-bottom: var(--space-4);
 }
@@ -683,6 +683,6 @@
 
 @media (max-width: 480px) {
   .pub-telemetry-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

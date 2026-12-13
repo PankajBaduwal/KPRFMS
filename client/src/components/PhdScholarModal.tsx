@@ -192,7 +192,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {/* Scholar Basic Identification */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Scholar Name *"
               value={scholarName}
@@ -226,7 +226,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
           />
 
           {/* Research Area & University */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Research Area / Domain *"
               value={researchArea}
@@ -245,7 +245,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
           </div>
 
           {/* Supervision Team */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Supervisor (Leave blank if self) "
               value={supervisor}
@@ -262,7 +262,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
           </div>
 
           {/* Timeline & Stages */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Select
               label="Current Stage *"
               value={stage}
@@ -300,7 +300,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
           </div>
 
           {/* Key Dates */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Registration Date *"
               type="date"
@@ -326,7 +326,7 @@ export const PhdScholarModal: React.FC<PhdScholarModalProps> = ({
           </div>
 
           {/* Privacy & Contact Fields */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
             <Input
               label="Scholar Email (Confidential)"
               type="email"

@@ -358,7 +358,7 @@ export const PhdScholarDetailModal: React.FC<PhdScholarDetailModalProps> = ({
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               {/* Guidance Info */}
               <div style={{ background: 'var(--color-surface)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
                 <h4 style={{ fontSize: 'var(--font-size-xs)', textTransform: 'uppercase', color: 'var(--color-text-secondary)', fontWeight: 600, marginBottom: '8px' }}>
@@ -468,7 +468,7 @@ export const PhdScholarDetailModal: React.FC<PhdScholarDetailModalProps> = ({
                   required
                   style={{ width: '100%', padding: '6px 10px', fontSize: 'var(--font-size-xs)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
                 />
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-2)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-2)' }}>
                   <input
                     className="input-field"
                     placeholder="Journal / Conference Venue"

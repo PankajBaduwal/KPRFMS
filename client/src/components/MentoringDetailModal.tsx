@@ -71,7 +71,7 @@ export const MentoringDetailModal: React.FC<MentoringDetailModalProps> = ({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
               gap: 'var(--space-3)',
               marginTop: 'var(--space-3)',
               paddingTop: 'var(--space-3)',
@@ -124,7 +124,7 @@ export const MentoringDetailModal: React.FC<MentoringDetailModalProps> = ({
         </div>
 
         {/* Mentoring Overview / Advisory Areas */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           {record.academicConcerns && (
             <div style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', background: 'var(--color-bg-primary)' }}>
               <div style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>
@@ -294,7 +294,7 @@ export const MentoringDetailModal: React.FC<MentoringDetailModalProps> = ({
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px dashed var(--color-border)' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px dashed var(--color-border)' }}>
                         <div>
                           <strong style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-xs)' }}>
                             ACTION PLAN:

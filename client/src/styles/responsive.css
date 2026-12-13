@@ -359,7 +359,7 @@ body {
 
   .form-row,
   .form-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: var(--space-3) !important;
   }
 
@@ -446,8 +446,12 @@ body {
   [style*="minmax(2"],
   [style*="minmax(3"],
   [style*="minmax(4"],
-  [style*="minmax(5"] {
-    grid-template-columns: 1fr !important;
+  [style*="minmax(5"],
+  [style*="minmax(min(2"],
+  [style*="minmax(min(3"],
+  [style*="minmax(min(4"],
+  [style*="minmax(min(5"] {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   .dashboard-quick-actions-bar {
@@ -560,7 +564,7 @@ body {
   }
 
   .dashboard-compact-metrics-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   .modal-content-custom {
@@ -608,3 +612,165 @@ body {
   }
 }
 
+
+/* ==========================================================================
+   9. SMALL-SCREEN FIT (cross-device pass)
+   Rows that do not fit wrap instead of being clipped; long words (emails, IDs) break.
+   Wrapping only changes anything when a row is wider than the screen, so desktop is untouched.
+   ========================================================================== */
+@media (max-width: 767px) {
+  .app-content [style*="display: flex"]:not([style*="nowrap"]):not([style*="flex-direction: column"]):not([style*="overflow-x: auto"]):not([role="tablist"]),
+  .app-content .page-actions,
+  .modal-content-custom [style*="display: flex"]:not([style*="nowrap"]):not([style*="flex-direction: column"]):not([style*="overflow-x: auto"]) {
+    flex-wrap: wrap;
+  }
+
+  .app-content {
+    overflow-wrap: break-word;
+  }
+
+  .dossier-meta-pill {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Two-tab bars scroll sideways like the other tab bars */
+  .subject-tabs-container {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .subject-tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+
+  /* Public header: keep both actions on very small phones */
+  .pub-header-actions {
+    gap: 6px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .pub-header-actions .pub-btn-ghost .bi {
+    display: none;
+  }
+  .pub-header-actions .pub-btn-sm {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* Demo accounts window: close button stays top-right, cards and search never exceed the window */
+@media (max-width: 640px) {
+  .demo-explorer-header {
+    flex-direction: row !important;
+  }
+  .demo-explorer-header > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.demo-explorer .demo-search-box {
+  min-width: min(240px, 100%);
+}
+@media (max-width: 480px) {
+  .demo-explorer .demo-card-actions {
+    flex-wrap: wrap;
+  }
+  .demo-explorer .demo-card-actions > * {
+    min-width: 0;
+  }
+}
+
+/* Equal-column inline grids (1fr 1fr, repeat(3, 1fr)...) keep as many columns as fit on phones
+   instead of squeezing past the screen edge */
+@media (max-width: 767px) {
+  .app-content [style*="grid-template-columns: 1fr 1fr"],
+  .app-content [style*="grid-template-columns: repeat(2, 1fr)"],
+  .app-content [style*="grid-template-columns: repeat(3, 1fr)"],
+  .app-content [style*="grid-template-columns: repeat(4, 1fr)"],
+  .app-content [style*="grid-template-columns: repeat(5, 1fr)"],
+  .app-content [style*="grid-template-columns: repeat(6, 1fr)"],
+  .modal-content-custom [style*="grid-template-columns: 1fr 1fr"],
+  .modal-content-custom [style*="grid-template-columns: repeat(2, 1fr)"],
+  .modal-content-custom [style*="grid-template-columns: repeat(3, 1fr)"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)) !important;
+  }
+}
+
+/* Demo accounts window on small phones: less stacked padding, more room for the accounts */
+@media (max-width: 480px) {
+  .demo-modal-overlay.demo-modal-overlay {
+    padding: 8px;
+  }
+  .demo-modal-overlay .demo-modal-container {
+    padding: 14px 12px;
+    width: 100%;
+  }
+  .demo-modal-overlay .demo-explorer--modal {
+    padding: 2px;
+  }
+}
+
+/* Dropdowns size themselves to their longest option; on phones they and the stretchy rows
+   that hold them may shrink to the screen instead */
+@media (max-width: 767px) {
+  .app-content select,
+  .modal-content-custom select,
+  .app-content [style*="flex: 1"],
+  .modal-content-custom [style*="flex: 1"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* ==========================================================================
+   10. LARGE & ULTRA-WIDE DISPLAYS (1920px – 3840px)
+   Content uses more of the screen and text scales up a step, so big monitors do not
+   show a small island of content between wide empty margins.
+   ========================================================================== */
+@media (min-width: 1920px) {
+  :root {
+    --sidebar-width: 270px;
+  }
+  html body .app-layout .app-content {
+    max-width: 1720px;
+  }
+  /* Page wrappers that cap themselves (inline max-width or a page class) fill the wider area */
+  .app-layout .app-content > [style*="max-width"],
+  .app-layout .app-content > div > [style*="max-width"]:only-child,
+  .app-layout .app-content .pubs-container,
+  .app-layout .app-content .doc-vault-container,
+  .app-layout .app-content .fd,
+  .app-layout .app-content .fx,
+  .app-layout .app-content .nc {
+    max-width: 100% !important;
+  }
+}
+
+@media (min-width: 2400px) {
+  html {
+    font-size: 18px;
+  }
+  :root {
+    --sidebar-width: 300px;
+  }
+  html body .app-layout .app-content {
+    max-width: 2100px;
+  }
+}
+
+@media (min-width: 3200px) {
+  html {
+    font-size: 21px;
+  }
+  :root {
+    --sidebar-width: 340px;
+  }
+  html body .app-layout .app-content {
+    max-width: 2800px;
+  }
+}

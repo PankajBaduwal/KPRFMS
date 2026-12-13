@@ -60,7 +60,7 @@ export const AcademicCalendarTab: React.FC<AcademicCalendarTabProps> = ({ academ
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: aySubTab === 'all' ? 'repeat(auto-fit, minmax(460px, 1fr))' : '1fr',
+                gridTemplateColumns: aySubTab === 'all' ? 'repeat(auto-fit, minmax(min(460px, 100%), 1fr))' : '1fr',
                 gap: '1.5rem',
               }}
             >

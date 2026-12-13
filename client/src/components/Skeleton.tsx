@@ -108,7 +108,7 @@ export const SkeletonTable: React.FC<{ rows?: number; columns?: number; classNam
 export const SkeletonStats: React.FC<{ count?: number; className?: string }> = ({ count = 4, className = '' }) => (
   <div
     className={className}
-    style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-4)' }}
+    style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-4)' }}
     aria-hidden="true"
   >
     {Array.from({ length: count }).map((_, i) => (

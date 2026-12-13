@@ -77,7 +77,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ handleSaveSettings, se
                   <i className="bi bi-building me-2 text-primary" />
                   Institutional Identity & Governance
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
                   <div>
                     <label className="form-label font-semibold text-sm">Institution Legal Name</label>
                     <input
@@ -157,7 +157,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ handleSaveSettings, se
                   <i className="bi bi-geo-alt-fill me-2 text-danger" />
                   Contact & Campus Location
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
                   <div>
                     <label className="form-label font-semibold text-sm">Official Contact Email</label>
                     <input
@@ -246,7 +246,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ handleSaveSettings, se
                   </button>
                 </div>
   
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
                   <div>
                     <label className="form-label font-semibold text-sm">Active Academic Appraisal Cycle</label>
                     <input
@@ -346,7 +346,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ handleSaveSettings, se
                   new ranking-configuration version; funding and FDP weights, effective dates and the full history are
                   under “How these rankings are calculated” on the rankings.
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '1rem' }}>
                   {LEADERBOARD_WEIGHT_FIELDS.map(([key, label]) => (
                     <div key={key}>
                       <label className="form-label font-semibold text-sm" htmlFor={`weight-${key}`}>{label}</label>
@@ -385,7 +385,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ handleSaveSettings, se
                   <i className="bi bi-shield-check me-2 text-warning" />
                   Security, Platform Quotas & Governance
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
                   <div>
                     <label className="form-label font-semibold text-sm">Session Inactivity Timeout (Minutes)</label>
                     <input

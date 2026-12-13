@@ -124,7 +124,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
             gap: 'var(--space-3)',
             paddingTop: 'var(--space-4)',
             borderTop: '1px solid var(--color-border)',
@@ -318,7 +318,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
             gap: 'var(--space-4)',
           }}
         >
@@ -380,7 +380,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
           gap: 'var(--space-6)',
         }}
       >
@@ -538,7 +538,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
             gap: 'var(--space-4)',
           }}
         >
@@ -621,7 +621,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
           </Link>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Annual Appraisals</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>
@@ -747,7 +747,7 @@ export const DeanDashboardView: React.FC<DeanDashboardViewProps> = ({ data }) =>
           </Link>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 'var(--space-3)' }}>
           <div
             onClick={() => navigate(`${ROUTES.REPORTS}?tab=accreditation&framework=NAAC`)}
             style={{

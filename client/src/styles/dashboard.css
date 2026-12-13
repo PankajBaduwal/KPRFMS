@@ -168,7 +168,7 @@
 /* ---------------------------------------------------------------- Donut */
 .donut-layout {
   display: grid;
-  grid-template-columns: minmax(130px, 46%) 1fr;
+  grid-template-columns: minmax(min(130px, 100%), 46%) 1fr;
   align-items: center;
   gap: 14px;
   height: 100%;
@@ -343,7 +343,7 @@ a.lb-row:hover .lb-name { color: #142B4A; text-decoration: underline; }
 .lb-rank-3 { background: #F1D3BC; color: #7A3F12; }
 .lb-person { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .lb-name { font-size: 0.86rem; font-weight: 600; color: #142B4A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lb-sub { font-size: 0.74rem; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-sub { display: block; max-width: 100%; min-width: 0; font-size: 0.74rem; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lb-bar { display: block; height: 6px; background: #EDF1F5; border-radius: 999px; overflow: hidden; }
 .lb-bar > span { display: block; height: 100%; background: #142B4A; border-radius: 999px; transition: width 700ms var(--ease-out, ease-out); }
 .lb-count { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; font-size: 1rem; color: #142B4A; font-variant-numeric: tabular-nums; }
@@ -455,7 +455,7 @@ a.lb-row:hover .lb-name { color: #142B4A; text-decoration: underline; }
 .lb-weight-table td { padding: 4px 8px; border-bottom: 1px solid #F1F5F9; }
 .lb-weight-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lb-config { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E2E8F0; padding-top: 10px; }
-.lb-config-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.lb-config-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
 .lb-config label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; font-weight: 600; color: #334155; }
 .lb-config-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .lb-error { color: #B42318; margin: 0; }

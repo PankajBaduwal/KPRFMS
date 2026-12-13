@@ -397,7 +397,7 @@ export const LeaveManagementPage: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
               gap: '10px',
             }}
           >
@@ -1060,13 +1060,13 @@ export const LeaveManagementPage: React.FC = () => {
           </div>
 
           {!myBalances && loadingBalances ? (
-            <div role="status" aria-busy="true" aria-label="Loading leave balances" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+            <div role="status" aria-busy="true" aria-label="Loading leave balances" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '14px' }}>
               {LEAVE_TYPES.map((lt) => (
                 <SkeletonCard key={lt} lines={1} />
               ))}
             </div>
           ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '14px' }}>
             {LEAVE_TYPES.map((lt) => {
               const b = myBalances?.balances?.[lt];
               return (

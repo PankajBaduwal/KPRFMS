@@ -450,7 +450,7 @@
 
 .pc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -488,7 +488,7 @@
 
 @media (max-width: 1080px) {
   .pc-grid-2col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -521,7 +521,7 @@
 
 .pc-metrics-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 14px;
 }
 
@@ -1090,7 +1090,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -1447,14 +1447,14 @@
 .pc-send-step.is-done .bi { color: #15803d; margin-right: 4px; }
 .pc-send-step ul { margin: 0; padding-left: 18px; }
 @media (max-width: 640px) {
-  .pc-dialog .pc-form-grid { grid-template-columns: 1fr; }
+  .pc-dialog .pc-form-grid { grid-template-columns: minmax(0, 1fr); }
   .pc-dialog .pc-form-grid > .span-2,
   .pc-dialog .pc-form-grid label.span-2 { grid-column: auto; }
   .pc-dialog-actions .pc-btn { flex: 1 1 100%; }
 }
 
 /* User management: choose a college first */
-.pc-college-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+.pc-college-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
 .pc-college-card { display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; background: var(--pc-card-bg); border: 1px solid var(--pc-line); border-radius: 12px; cursor: pointer; font: inherit; color: inherit; transition: border-color 0.15s, box-shadow 0.15s; }
 .pc-college-card:hover, .pc-college-card:focus-visible { border-color: var(--pc-accent-line); box-shadow: 0 2px 10px rgba(20, 43, 74, 0.08); outline: none; }
 .pc-college-logo { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 1px solid var(--pc-line); border-radius: 10px; background: var(--pc-bg); color: var(--pc-muted); font-size: 1.3rem; overflow: hidden; }
@@ -1470,3 +1470,72 @@
 .pc-tabs button:hover { color: var(--pc-ink); }
 .pc-tabs button.active { background: var(--pc-card-bg); color: var(--pc-accent); box-shadow: 0 1px 3px rgba(15, 31, 56, 0.12); }
 .pc-tabs button:focus-visible { outline: 2px solid var(--pc-accent-line); outline-offset: 1px; }
+
+/* ---- Small screens: compact header, slide-out menu with a backdrop ------------------------- */
+.pc-side-backdrop {
+  display: none;
+}
+@media (max-width: 900px) {
+  .pc-side-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 60px 0 0 0;
+    z-index: 49;
+    background: rgba(15, 23, 42, 0.45);
+  }
+  .pc-brand em,
+  .pc-env-badge {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .pc-top-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .pc-top-inner > div:first-child {
+    gap: 8px !important;
+    min-width: 0;
+  }
+  .pc-user {
+    gap: 6px;
+  }
+  .pc-top-btn > span {
+    display: none;
+  }
+  .pc-top-btn {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 400px) {
+  .pc-brand > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .pc-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+  .pc-dl dd {
+    margin-bottom: 8px;
+  }
+  .pc-main code {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- Large & ultra-wide displays ----------------------------------------------------------- */
+@media (min-width: 1920px) {
+  .pc-main { max-width: 1640px; }
+}
+@media (min-width: 2400px) {
+  .pc { font-size: 16px; }
+  .pc-main { max-width: 2040px; }
+  .pc-side { width: 280px; }
+}
+@media (min-width: 3200px) {
+  .pc { font-size: 19px; }
+  .pc-main { max-width: 2700px; }
+  .pc-side { width: 330px; }
+}

@@ -366,7 +366,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ data }) 
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
               gap: '1rem',
               marginBottom: '1.25rem',
             }}
@@ -448,7 +448,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ data }) 
           </div>
 
           {/* Operational Tables Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(480px, 100%), 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
             {/* Table 1: User Accounts & RBAC Role Breakdown */}
             <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #cbd5e1', overflow: 'hidden' }}>
               <div style={{ padding: '0.85rem 1.25rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -654,7 +654,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ data }) 
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
               gap: '1rem',
               marginBottom: '1.5rem',
             }}
@@ -876,7 +876,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ data }) 
       {/* TAB 4: SYSTEM DIAGNOSTICS & ENVIRONMENT                 */}
       {/* ======================================================== */}
       {adminTab === 'diagnostics' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
           {/* Server Runtime Environment */}
           <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #cbd5e1', padding: '1.25rem' }}>
             <h4 style={{ margin: '0 0 1rem 0', fontSize: '1rem', fontWeight: 700, color: '#172B45' }}>

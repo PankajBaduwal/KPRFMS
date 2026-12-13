@@ -236,7 +236,7 @@ export const PortalPage: React.FC = () => {
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }} role="status" aria-busy="true" aria-label="Loading dashboard telemetry">
           <SkeletonStats count={4} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 'var(--space-4)' }}>
             <SkeletonCard lines={4} />
             <SkeletonCard lines={4} />
           </div>

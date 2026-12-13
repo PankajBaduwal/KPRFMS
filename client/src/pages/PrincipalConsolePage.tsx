@@ -565,7 +565,7 @@ export const PrincipalConsolePage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
                 gap: '1.25rem',
               }}
             >
@@ -928,7 +928,7 @@ export const PrincipalConsolePage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))',
                 gap: '0.75rem',
               }}
             >
@@ -1012,7 +1012,7 @@ export const PrincipalConsolePage: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
               gap: '1rem',
               marginBottom: '1.5rem',
             }}
@@ -1352,7 +1352,7 @@ export const PrincipalConsolePage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(480px, 100%), 1fr))',
                   gap: '1.25rem',
                   marginBottom: '1.5rem',
                 }}
@@ -1455,7 +1455,7 @@ export const PrincipalConsolePage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
                   gap: '1.25rem',
                   marginBottom: '1.5rem',
                 }}
@@ -2016,7 +2016,7 @@ export const PrincipalConsolePage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
                   gap: '1rem',
                 }}
               >
@@ -2148,7 +2148,7 @@ export const PrincipalConsolePage: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: '1rem',
                 }}
               >
@@ -2320,7 +2320,7 @@ export const PrincipalConsolePage: React.FC = () => {
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.75rem' }}>
                   {(metrics.needsYourAttention?.delayedHodReviews.departmentBreakdown || []).map((dept) => (
                     <div
                       key={dept.departmentCode}
@@ -2399,7 +2399,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 </div>
 
                 {/* Criteria Cards Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '0.85rem' }}>
                   {(metrics.accreditation?.criteria || []).map((crit) => (
                     <div
                       key={crit.criterion}
@@ -2457,7 +2457,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 <h4 style={{ margin: '0 0 0.85rem', fontSize: '1.05rem', fontWeight: 800, color: '#172B45' }}>
                   NBA Self-Assessment Report (SAR) Key Indicators
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.75rem' }}>
                   <div style={{ backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
                     <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Student-to-Faculty Ratio (SFR)</span>
                     <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E7A4C', margin: '0.2rem 0' }}>
@@ -2649,7 +2649,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem', fontWeight: 800, color: '#142B4A', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   A. Academic Administration
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.5rem' }}>
                   {[
                     { title: 'View All Faculty', route: ROUTES.FACULTY_DIRECTORY },
                     { title: 'View All Departments', tab: 'departments' },
@@ -2691,7 +2691,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem', fontWeight: 800, color: '#2864A5', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   B. Research & Innovation
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.5rem' }}>
                   {[
                     { title: 'View Research Publications', route: ROUTES.PUBLICATIONS },
                     { title: 'Review Research Projects', route: ROUTES.PROJECTS },
@@ -2731,7 +2731,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem', fontWeight: 800, color: '#1E7A4C', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   C. Institutional Management
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.5rem' }}>
                   {[
                     { title: 'View Department Matrix', tab: 'departments' },
                     { title: 'View Institutional Leaderboards', tab: 'leaderboards' },
@@ -2770,7 +2770,7 @@ export const PrincipalConsolePage: React.FC = () => {
                 <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem', fontWeight: 800, color: '#2864A5', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   D. Accreditation & Reports
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.5rem' }}>
                   {[
                     { title: 'NAAC SSR Electronic Readiness', tab: 'accreditation' },
                     { title: 'NBA SAR Key Indicators', tab: 'accreditation' },

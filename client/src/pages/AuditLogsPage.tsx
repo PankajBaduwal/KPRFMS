@@ -275,7 +275,7 @@ export const AuditLogsPage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
           gap: '1rem',
           marginBottom: '1.5rem',
         }}
@@ -951,7 +951,7 @@ export const AuditLogsPage: React.FC = () => {
                 borderRadius: '8px',
                 padding: '1rem',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
                 gap: '0.75rem',
                 fontSize: '0.85rem',
               }}

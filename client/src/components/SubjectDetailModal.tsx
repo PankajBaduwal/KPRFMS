@@ -74,7 +74,7 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
           </div>
 
           {/* Curricular Metrics Strip */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 'var(--space-2)', marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(110px, 100%), 1fr))', gap: 'var(--space-2)', marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
             <div style={{ textAlign: 'center', padding: '6px', background: 'var(--color-bg-primary)', borderRadius: 'var(--radius-sm)' }}>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Credits</div>
               <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-primary)' }}>{subject.credits}</div>
