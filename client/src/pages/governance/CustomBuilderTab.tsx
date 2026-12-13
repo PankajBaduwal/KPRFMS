@@ -26,6 +26,7 @@ import {
 import { useAcademicYears } from "../../hooks/useAcademicYears";
 import { useAuthStore } from "../../stores/authStore";
 import { Empty, Field, Section, errorText } from "../setup/shared";
+import { ActivityFormsSection } from "./ActivityFormsSection";
 
 const DESIGNERS = ["ADMIN", "PRINCIPAL", "DEAN"];
 const blankField = (recordType: string): CustomFieldInput => ({
@@ -526,6 +527,7 @@ export const CustomBuilderTab: React.FC = () => {
 
   return (
     <>
+      {designer && <ActivityFormsSection />}
       {designer && (
         <Section
           title="Custom fields"

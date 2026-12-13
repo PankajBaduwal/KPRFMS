@@ -4,6 +4,8 @@ import { User } from '../models/User.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
+import { ActivityEntry } from '../models/ActivityForm.js';
+import { customActivityService } from './custom-activity.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ROLES } from '../permissions/roles.js';
 import { dossierRecordsService } from './dossier-records.service.js';
@@ -18,7 +20,7 @@ import type { UnifiedApprovalRecord, UnifiedStatus } from './approval-queue.serv
  * (department HOD, Dean, Principal; never the owner, never an Admin by role) live in one place.
  */
 
-export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'FACULTY_COMMITTEE', 'QUALIFICATION', 'EXPERIENCE'] as const;
+export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'FACULTY_COMMITTEE', 'QUALIFICATION', 'EXPERIENCE', 'CUSTOM_ACTIVITY'] as const;
 const RECORD_KIND: Record<string, 'course' | 'achievement' | 'committee'> = { FACULTY_COURSE: 'course', FACULTY_ACHIEVEMENT: 'achievement', FACULTY_COMMITTEE: 'committee' };
 export const isDossierQueueType = (t: string) => (DOSSIER_QUEUE_TYPES as readonly string[]).includes(t);
 
@@ -68,6 +70,31 @@ export async function dossierQueueRecords(departmentId: Types.ObjectId, recordTy
           : course
           ? [r.provider, r.platform, r.durationHours ? `${r.durationHours} hours` : ''].filter(Boolean).join(' • ')
           : [r.body, r.role, human(r.level)].filter(Boolean).join(' • '),
+        actionNote: r.reviewComment,
+        hasDocuments: (r.documentIds ?? []).length > 0,
+        documentCount: (r.documentIds ?? []).length,
+        updatedAt: r.updatedAt,
+      });
+    }
+  }
+
+  // Entries in the institution's own activity forms
+  if (want('CUSTOM_ACTIVITY')) {
+    for (const r of await ActivityEntry.find(live).lean()) {
+      const f = byId.get(String(r.facultyId));
+      if (!f) continue;
+      out.push({
+        id: String(r._id),
+        recordType: 'CUSTOM_ACTIVITY',
+        recordTypeLabel: r.formName,
+        title: r.title,
+        academicYear: r.academicYear || '',
+        submittedDate: [...(r.history ?? [])].reverse().find((h: any) => h.action === 'SUBMITTED' || h.action === 'RESUBMITTED')?.at ?? r.updatedAt,
+        status: unified(r.status),
+        rawStatus: r.status,
+        faculty: facultyInfo(f),
+        department: dept,
+        summary: [r.formName, new Date(r.date).toLocaleDateString('en-IN')].join(' • '),
         actionNote: r.reviewComment,
         hasDocuments: (r.documentIds ?? []).length > 0,
         documentCount: (r.documentIds ?? []).length,
@@ -128,6 +155,37 @@ async function embedded(type: string, id: string) {
 /** Detail in the queue's shape. Access follows each record's own rules. */
 export async function dossierRecordDetail(recordType: string, recordId: string, rawUser: { id?: unknown; _id?: unknown; role: string }) {
   const user = await actor(rawUser);
+  if (recordType === 'CUSTOM_ACTIVITY') {
+    const r: any = await customActivityService.getEntry(recordId, user);
+    const f = await Faculty.findById(r.facultyId).select('name employeeId designation email profilePhoto').lean();
+    const shown = (v: unknown) => (Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v);
+    const details: Record<string, unknown> = { form: `${r.formName} (version ${r.formVersion})`, date: r.date };
+    for (const fd of [...(r.form?.fields ?? [])].sort((a: any, b: any) => a.order - b.order)) {
+      if (r.values?.[fd.key] !== undefined) details[fd.label] = shown(r.values[fd.key]);
+    }
+    if (r.verifiedSnapshot) details.previouslyVerified = 'Yes — this is a change to a verified entry';
+    return {
+      record: {
+        id: String(r._id),
+        recordType,
+        title: r.title,
+        academicYear: r.academicYear,
+        submittedDate: r.updatedAt,
+        rawStatus: r.status,
+        status: unified(r.status),
+        faculty: f ? facultyInfo(f) : { _id: '', name: r.facultyName, employeeId: '', designation: '' },
+        department: { _id: String(r.departmentId), name: '', code: '' },
+        customDetails: details,
+        documents: (r.documents ?? []).map((d: any) => ({ name: d.originalFilename || d.title, url: '', documentId: String(d._id), type: d.mimeType, uploadedAt: d.createdAt })),
+        canReview: r.canReview,
+        updatedAt: r.updatedAt,
+      },
+      history: {
+        timeline: [],
+        embeddedReviews: (r.history ?? []).map((h: any) => ({ action: h.action, actorName: h.byName, actorRole: h.role, comments: h.comment, previousStatus: h.from, newStatus: h.to, createdAt: h.at, stage: 'CUSTOM_ACTIVITY' })),
+      },
+    };
+  }
   if (RECORD_KIND[recordType]) {
     const kind = RECORD_KIND[recordType];
     const r: any = await dossierRecordsService.get(user, kind, recordId);
@@ -216,7 +274,12 @@ export async function dossierApprovalAction(p: {
   const comment = p.reason || p.comments;
   let previousStatus = '';
   let newStatus = '';
-  if (RECORD_KIND[p.recordType]) {
+  if (p.recordType === 'CUSTOM_ACTIVITY') {
+    const before: any = await customActivityService.getEntry(p.recordId, user);
+    previousStatus = before.status;
+    const after: any = await customActivityService.reviewEntry(p.recordId, { action: p.action === 'APPROVE' ? 'VERIFY' : p.action === 'REJECT' ? 'REJECT' : 'RETURN', comment }, user);
+    newStatus = after.status;
+  } else if (RECORD_KIND[p.recordType]) {
     const kind = RECORD_KIND[p.recordType];
     const before: any = await dossierRecordsService.get(user, kind, p.recordId);
     previousStatus = before.status;

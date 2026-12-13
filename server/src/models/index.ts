@@ -190,6 +190,7 @@ export { RankingConfig, type IRankingConfig } from './RankingConfig.js';
 export { UploadedFile, type IUploadedFile } from './UploadedFile.js';
 export { FacultyCourse, type IFacultyCourse } from './FacultyCourse.js';
 export { FacultyAchievement, type IFacultyAchievement } from './FacultyAchievement.js';
+export { ActivityForm, ActivityEntry, type IActivityForm, type IActivityEntry } from './ActivityForm.js';
 export {
   Delegation,
   type IDelegation,

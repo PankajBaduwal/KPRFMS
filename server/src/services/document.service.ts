@@ -24,6 +24,7 @@ import { AppError } from '../utils/AppError.js';
 import { AuthenticatedUser } from '../types/index.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
+import { ActivityEntry } from '../models/ActivityForm.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
 
 /** Records that list vault documents as their evidence */
@@ -31,6 +32,7 @@ const EVIDENCE_HOLDERS = [
   { kind: 'Course', model: FacultyCourse, title: 'title' },
   { kind: 'Achievement', model: FacultyAchievement, title: 'title' },
   { kind: 'Committee', model: FacultyCommittee, title: 'title' },
+  { kind: 'Activity', model: ActivityEntry, title: 'title' },
 ] as const;
 
 export interface RequestAuditMeta {
@@ -114,12 +116,13 @@ export class DocumentService {
   public async isReviewEvidence(user: AuthenticatedUser, doc: IDocument): Promise<boolean> {
     if (user.role !== ROLES.HOD && user.role !== ROLES.DEAN) return false;
     const where = { documentIds: doc._id, userId: { $ne: new Types.ObjectId(user.id) } };
-    const [course, achievement, committee] = await Promise.all([
+    const [course, achievement, committee, activity] = await Promise.all([
       FacultyCourse.findOne(where).select('departmentId').lean(),
       FacultyAchievement.findOne(where).select('departmentId').lean(),
       FacultyCommittee.findOne(where).select('departmentId').lean(),
+      ActivityEntry.findOne({ ...where, status: { $ne: 'DRAFT' } }).select('departmentId').lean(),
     ]);
-    const rec = course ?? achievement ?? committee;
+    const rec = course ?? achievement ?? committee ?? activity;
     if (!rec) return false;
     return user.role === ROLES.DEAN || (Boolean(user.departmentId) && String(rec.departmentId) === user.departmentId);
   }

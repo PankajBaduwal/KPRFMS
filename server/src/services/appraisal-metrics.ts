@@ -29,6 +29,7 @@ import { StudentFeedback, type IStudentFeedback } from '../models/StudentFeedbac
 import { FUNDED_STATUSES } from './funding-lifecycle.js';
 import { ResearchLink } from '../models/ResearchLink.js';
 import { PartnerInstitution } from '../models/PartnerInstitution.js';
+import { ActivityForm, ActivityEntry } from '../models/ActivityForm.js';
 import { qsTier } from './partner-institution.service.js';
 import { combineFeedback, studentFeedbackService } from './student-feedback.service.js';
 import { academicYearRange } from '../utils/academicYear.js';
@@ -403,6 +404,38 @@ const LOADERS: Record<Metric, Loader> = {
       status: r.verificationStatus,
       attrs: { stage: r.stage },
     }));
+  },
+
+  async CUSTOM_ACTIVITIES(ctx, spec) {
+    const wanted = spec.filter?.activityForms?.filter((x) => Types.ObjectId.isValid(x));
+    const rows = await ActivityEntry.find(
+      q({ facultyId: inIds(ctx), academicYear: inYears(ctx), status: { $in: COUNTED }, ...(wanted?.length ? { formId: { $in: wanted.map((x) => new Types.ObjectId(x)) } } : {}) })
+    )
+      .select('facultyId academicYear formId formName title date status values')
+      .lean();
+    const forms = new Map(
+      (await ActivityForm.find(q({ _id: { $in: [...new Set(rows.map((r) => id(r.formId)))] } })).select('amountFieldKey hoursFieldKey').lean()).map((f) => [id(f._id), f])
+    );
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+    return rows.map((r) => {
+      const f = forms.get(id(r.formId));
+      const values = (r.values ?? {}) as Record<string, unknown>;
+      return {
+        facultyId: id(r.facultyId),
+        academicYear: r.academicYear,
+        key: `CUSTOM_ACTIVITY:${id(r._id)}`,
+        evidence: [],
+        type: 'CUSTOM_ACTIVITY',
+        id: id(r._id),
+        title: `${r.formName}: ${r.title}`,
+        date: r.date,
+        verified: r.status === 'VERIFIED',
+        status: r.status,
+        amount: f?.amountFieldKey ? num(values[f.amountFieldKey]) : 0,
+        hours: f?.hoursFieldKey ? num(values[f.hoursFieldKey]) : 0,
+        attrs: { activityForm: id(r.formId) },
+      };
+    });
   },
 
   async STUDENT_FEEDBACK(ctx, spec) {

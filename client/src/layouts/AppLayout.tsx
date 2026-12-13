@@ -255,6 +255,11 @@ export const AppLayout: React.FC = () => {
               icon: "bi-file-earmark-lock",
             },
             {
+              to: ROUTES.OTHER_ACTIVITIES,
+              label: "Other Activities",
+              icon: "bi-ui-radios",
+            },
+            {
               to: ROUTES.IMPORT_RECORDS,
               label: "Import from Excel",
               icon: "bi-file-earmark-spreadsheet",
@@ -1014,6 +1019,8 @@ export const AppLayout: React.FC = () => {
       return { section: "Overview", page: "Account & Security" };
     if (p.includes("/documents"))
       return { section: "Operations", page: "Documents" };
+    if (p.includes("/other-activities"))
+      return { section: "Faculty", page: "Other Activities" };
     if (p.includes("/import-records"))
       return { section: "Faculty", page: "Import from Excel" };
     if (p.includes("/admin-console"))

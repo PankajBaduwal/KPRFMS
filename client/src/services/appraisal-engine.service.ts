@@ -25,7 +25,8 @@ export type Metric =
   | 'PHD_SUPERVISION'
   | 'STUDENT_PROJECTS'
   | 'PROTOTYPES'
-  | 'STUDENT_FEEDBACK';
+  | 'STUDENT_FEEDBACK'
+  | 'CUSTOM_ACTIVITIES';
 export type Measure = 'COUNT' | 'AMOUNT' | 'HOURS' | 'VALUE';
 export type ScoringMode = 'FIXED' | 'PROPORTIONAL' | 'INCREMENTAL' | 'SLAB';
 export type PolicyStatus = 'DRAFT' | 'RECOMMENDED' | 'APPROVED' | 'SUPERSEDED';
@@ -46,6 +47,7 @@ export const METRIC_LABELS: Record<Metric, string> = {
   STUDENT_PROJECTS: 'Student projects guided',
   PROTOTYPES: 'Prototypes',
   STUDENT_FEEDBACK: 'Student feedback',
+  CUSTOM_ACTIVITIES: 'Other activities (institution forms)',
 };
 export const MEASURE_LABELS: Record<Measure, string> = { COUNT: 'Number of records', AMOUNT: 'Amount (₹)', HOURS: 'Hours', VALUE: 'The figure itself' };
 export const MODE_LABELS: Record<ScoringMode, string> = {
@@ -79,10 +81,11 @@ export const FILTER_LABELS: Record<string, string> = {
   qsBands: 'Partner QS rank (latest edition)',
   partnerCountries: 'Partner countries',
   partnerIds: 'Partner institutions',
+  activityForms: 'Activity forms',
 };
 
 /** Filters with many values, drawn in a scrolling box */
-export const LONG_FILTERS = new Set(['partnerIds', 'partnerCountries', 'partnerTypes']);
+export const LONG_FILTERS = new Set(['partnerIds', 'partnerCountries', 'partnerTypes', 'activityForms']);
 
 const regionNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
 

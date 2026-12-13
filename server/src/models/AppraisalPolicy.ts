@@ -31,6 +31,8 @@ export const METRICS = [
   'STUDENT_PROJECTS',
   'PROTOTYPES',
   'STUDENT_FEEDBACK',
+  /** Entries in activity forms the institution designed itself */
+  'CUSTOM_ACTIVITIES',
 ] as const;
 /** Measures each metric can be counted by */
 export const METRIC_MEASURES: Record<Metric, Measure[]> = {
@@ -49,6 +51,7 @@ export const METRIC_MEASURES: Record<Metric, Measure[]> = {
   STUDENT_PROJECTS: ['COUNT'],
   PROTOTYPES: ['COUNT'],
   STUDENT_FEEDBACK: ['VALUE'],
+  CUSTOM_ACTIVITIES: ['COUNT', 'AMOUNT', 'HOURS'],
 };
 export type Metric = (typeof METRICS)[number];
 /** COUNT: how many records; AMOUNT: rupees; HOURS: contact hours; VALUE: one figure (citations, feedback %) */
@@ -82,6 +85,8 @@ export interface IRuleFilter {
   /** Projects: funding statuses that count (default: sanctioned, ongoing, completed) */
   fundingStatuses?: string[];
   prototypeStages?: string[];
+  /** Custom activities: which of the institution's activity forms count */
+  activityForms?: string[];
 }
 
 export interface IScoring {

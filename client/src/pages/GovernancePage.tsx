@@ -44,7 +44,7 @@ const TABS: Array<{
   },
   {
     id: "builder",
-    label: "Custom fields & reports",
+    label: "Custom forms, fields & reports",
     icon: "bi-ui-checks-grid",
     roles: ["ADMIN", "PRINCIPAL", "DEAN", "HOD"],
     module: "customBuilder",

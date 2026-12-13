@@ -49,6 +49,7 @@ export const ROUTES = {
   PERFORMANCE_TRACKER: '/portal/performance-tracker',
   GOVERNANCE: '/portal/governance',
   IMPORT_RECORDS: '/portal/import-records',
+  OTHER_ACTIVITIES: '/portal/other-activities',
   AI_ASSISTANT: '/portal/ai-assistant',
   NOTIFICATIONS: '/portal/notifications',
   DOCUMENTS: '/portal/documents',

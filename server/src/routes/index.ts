@@ -53,7 +53,7 @@ import { researchLinkRoutes, grantRoutes, prototypeRoutes, studentProjectOutcome
 import { organisedEventRoutes, studentFeedbackRoutes } from './professional-development.routes.js';
 import { appraisalPolicyRoutes, scorecardRoutes } from './appraisal-engine.routes.js';
 import { accreditationRoutes, reportSnapshotRoutes, performanceRoutes } from './reporting.routes.js';
-import { integrationRoutes, reminderRoutes, governanceRoutes, customFieldRoutes, customReportRoutes } from './governance.routes.js';
+import { integrationRoutes, reminderRoutes, governanceRoutes, customFieldRoutes, customReportRoutes, customActivityRoutes } from './governance.routes.js';
 import recordsImportRoutes from './records-import.routes.js';
 import erpApiRoutes from './erp-api.routes.js';
 
@@ -118,6 +118,7 @@ router.use('/records-import', recordsImportRoutes);
 router.use('/erp', erpApiRoutes);
 router.use('/custom-fields', customFieldRoutes);
 router.use('/custom-reports', customReportRoutes);
+router.use('/custom-activities', customActivityRoutes);
 router.use('/students', studentRoutes);
 router.use('/partner-institutions', partnerInstitutionRoutes);
 router.use('/faculty-affiliations', facultyAffiliationRoutes);

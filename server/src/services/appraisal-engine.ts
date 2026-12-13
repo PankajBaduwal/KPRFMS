@@ -74,6 +74,7 @@ const FILTER_ATTRS: Record<string, string> = {
   qsBands: 'qsBands',
   partnerCountries: 'partnerCountries',
   partnerIds: 'partnerIds',
+  activityForms: 'activityForm',
 };
 export const FILTER_KEYS = Object.keys(FILTER_ATTRS);
 

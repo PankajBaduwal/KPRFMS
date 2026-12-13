@@ -94,7 +94,7 @@ const keyOf = (label: string) =>
     .slice(0, 40) || 'field';
 
 /** Checks and normalises one value against its field; returns an error message or the clean value */
-function cleanValue(f: ICustomField, v: unknown): { ok: true; value: unknown } | { ok: false; error: string } {
+export function cleanValue(f: Pick<ICustomField, 'label' | 'type' | 'options'>, v: unknown): { ok: true; value: unknown } | { ok: false; error: string } {
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) return { ok: true, value: undefined };
   switch (f.type) {
     case 'TEXT':

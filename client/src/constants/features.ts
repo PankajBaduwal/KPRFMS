@@ -22,7 +22,7 @@ const INSTITUTION_MODULE_PATHS: Record<string, string[]> = {
   leave: [ROUTES.LEAVES],
   appraisal: [ROUTES.APPRAISALS],
   ai: [ROUTES.AI_ASSISTANT],
-  customBuilder: [`${ROUTES.GOVERNANCE}?tab=builder`],
+  customBuilder: [`${ROUTES.GOVERNANCE}?tab=builder`, ROUTES.OTHER_ACTIVITIES],
 };
 
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);

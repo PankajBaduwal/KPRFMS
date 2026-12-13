@@ -35,6 +35,7 @@ const RECORD_TYPE_OPTIONS: Array<[string, string]> = [
   ['FACULTY_ACHIEVEMENT', 'Achievements'],
   ['QUALIFICATION', 'Qualifications'],
   ['EXPERIENCE', 'Experience'],
+  ['CUSTOM_ACTIVITY', 'Other Activities (institution forms)'],
 ];
 
 export const ApprovalQueuePage: React.FC = () => {

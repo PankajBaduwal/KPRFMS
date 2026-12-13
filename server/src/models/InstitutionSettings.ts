@@ -24,7 +24,7 @@ export const OPTIONAL_MODULES = {
   appraisal: { label: 'Appraisal (PBAS)', paths: ['appraisal', 'appraisals'] },
   calendar: { label: 'Calendar sync', paths: ['calendar'] },
   ai: { label: 'AI assistant', paths: ['ai'] },
-  customBuilder: { label: 'Custom fields and reports (Enterprise)', paths: ['custom-fields', 'custom-reports'] },
+  customBuilder: { label: 'Custom fields, activity forms and reports (Enterprise)', paths: ['custom-fields', 'custom-reports', 'custom-activities'] },
 } as const;
 export type OptionalModule = keyof typeof OPTIONAL_MODULES;
 export const OPTIONAL_MODULE_KEYS = Object.keys(OPTIONAL_MODULES) as OptionalModule[];

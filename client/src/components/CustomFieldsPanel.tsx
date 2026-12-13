@@ -19,7 +19,7 @@ const BUILDER_TYPES = [
   "STUDENT_PROJECT",
 ];
 
-const show = (f: CustomField, v: unknown) => {
+export const showCustomValue = (f: Pick<CustomField, "type">, v: unknown) => {
   if (v === undefined || v === null || v === "") return "—";
   if (f.type === "YES_NO") return v ? "Yes" : "No";
   if (Array.isArray(v)) return v.join(", ");
@@ -27,8 +27,9 @@ const show = (f: CustomField, v: unknown) => {
   return String(v);
 };
 
-const Input: React.FC<{
-  f: CustomField;
+/** One input for a custom field value (also used by the institution's own activity forms) */
+export const CustomValueInput: React.FC<{
+  f: Pick<CustomField, "type" | "options" | "help" | "required">;
   id: string;
   value: unknown;
   onChange: (v: unknown) => void;
@@ -263,7 +264,7 @@ export const CustomFieldsPanel: React.FC<{
                   </span>
                 )}
               </label>
-              <Input
+              <CustomValueInput
                 f={f}
                 id={`${base}-${f.key}`}
                 value={draft[f.key]}
@@ -307,7 +308,7 @@ export const CustomFieldsPanel: React.FC<{
           {fields.map((f) => (
             <React.Fragment key={f.key}>
               <dt className="col-sm-5 fw-normal text-muted">{f.label}</dt>
-              <dd className="col-sm-7 mb-1">{show(f, data.values[f.key])}</dd>
+              <dd className="col-sm-7 mb-1">{showCustomValue(f, data.values[f.key])}</dd>
             </React.Fragment>
           ))}
         </dl>

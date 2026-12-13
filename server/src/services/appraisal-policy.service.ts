@@ -26,6 +26,7 @@ import { FEEDBACK_COMPONENTS } from '../models/StudentFeedback.js';
 import { CITATION_SOURCES } from '../models/CitationProfile.js';
 import { FUNDING_STATUSES } from './funding-lifecycle.js';
 import { PARTNER_TYPES, PartnerInstitution } from '../models/PartnerInstitution.js';
+import { ActivityForm } from '../models/ActivityForm.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
@@ -74,21 +75,27 @@ export const FILTER_OPTIONS: Record<string, string[]> = {
   // Filled from the institution's own partner list when options are read; checked by format
   partnerCountries: [],
   partnerIds: [],
+  activityForms: [],
 };
 
 /** Filters whose values come from the institution's data, so they are checked by format only */
 export const DYNAMIC_FILTERS: Record<string, RegExp> = {
   partnerCountries: /^[A-Z]{2}$/,
   partnerIds: /^[a-f0-9]{24}$/,
+  activityForms: /^[a-f0-9]{24}$/,
 };
 
 /** Filter options with the countries and partner institutions actually on record, and their names */
 export async function filterOptionsWithPartners() {
   const partners = await PartnerInstitution.find({}).select('name country').sort({ name: 1 }).limit(2000).lean();
   const countries = [...new Set(partners.map((p) => p.country).filter(Boolean) as string[])].sort();
+  const forms = await ActivityForm.find({ status: { $in: ['PUBLISHED', 'ARCHIVED'] } }).select('name').sort({ name: 1 }).lean();
   return {
-    filters: { ...FILTER_OPTIONS, partnerCountries: countries, partnerIds: partners.map((p) => String(p._id)) },
-    filterValueLabels: { partnerIds: Object.fromEntries(partners.map((p) => [String(p._id), p.name])) } as Record<string, Record<string, string>>,
+    filters: { ...FILTER_OPTIONS, partnerCountries: countries, partnerIds: partners.map((p) => String(p._id)), activityForms: forms.map((f) => String(f._id)) },
+    filterValueLabels: {
+      partnerIds: Object.fromEntries(partners.map((p) => [String(p._id), p.name])),
+      activityForms: Object.fromEntries(forms.map((f) => [String(f._id), f.name])),
+    } as Record<string, Record<string, string>>,
   };
 }
 
@@ -109,6 +116,7 @@ export const METRIC_FILTERS: Record<Metric, string[]> = {
   STUDENT_PROJECTS: [],
   PROTOTYPES: ['prototypeStages'],
   STUDENT_FEEDBACK: ['feedbackComponents'],
+  CUSTOM_ACTIVITIES: ['activityForms'],
 };
 
 /** Roles that can be given a share of the credit, per metric */

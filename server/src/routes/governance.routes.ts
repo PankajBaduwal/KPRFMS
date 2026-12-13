@@ -8,6 +8,7 @@ import { governanceService, policyInput, exportInput, erasureInput, studentErasu
 import { customBuilderService, fieldInput, valuesInput, reportInput, runQuery } from '../services/custom-builder.service.js';
 import { apiKeyService, keyInput } from '../services/api-key.service.js';
 import { rolePermissionService, policyInput as permissionInput } from '../services/role-permission.service.js';
+import { customActivityService, formInput, entryInput, entryUpdateInput, reviewInput, entryQuery } from '../services/custom-activity.service.js';
 import type { AuthenticatedRequest } from '../types/index.js';
 
 /**
@@ -132,3 +133,22 @@ customReportRoutes.get(
     res.status(200).send(f.body);
   })
 );
+
+// ---------------- Activity forms designed by the institution (optional module) ----------------
+export const customActivityRoutes = Router();
+customActivityRoutes.use(requireAuth);
+customActivityRoutes.get('/options', h(async () => [await customActivityService.options(), 'Activity form options']));
+customActivityRoutes.get('/forms', h(async (req) => [await customActivityService.listForms(user(req)), 'Activity forms']));
+customActivityRoutes.get('/forms/:id', h(async (req) => [await customActivityService.getForm(id(req.params.id), user(req)), 'Activity form']));
+customActivityRoutes.post('/forms', h(async (req) => [await customActivityService.createForm(formInput.parse(req.body ?? {}), user(req), req), 'Form created', 201]));
+customActivityRoutes.put('/forms/:id', h(async (req) => [await customActivityService.updateForm(id(req.params.id), formInput.parse(req.body ?? {}), user(req), req), 'Form saved']));
+customActivityRoutes.post('/forms/:id/publish', h(async (req) => [await customActivityService.setStatus(id(req.params.id), 'PUBLISHED', user(req), req), 'Form published']));
+customActivityRoutes.post('/forms/:id/archive', h(async (req) => [await customActivityService.setStatus(id(req.params.id), 'ARCHIVED', user(req), req), 'Form archived']));
+customActivityRoutes.delete('/forms/:id', h(async (req) => [await customActivityService.removeForm(id(req.params.id), user(req), req), 'Form deleted']));
+customActivityRoutes.get('/entries', h(async (req) => [await customActivityService.listEntries(user(req), entryQuery.parse(req.query)), 'Entries']));
+customActivityRoutes.get('/entries/:id', h(async (req) => [await customActivityService.getEntry(id(req.params.id), user(req)), 'Entry']));
+customActivityRoutes.post('/entries', h(async (req) => [await customActivityService.createEntry(entryInput.parse(req.body ?? {}), user(req), req), 'Entry saved', 201]));
+customActivityRoutes.put('/entries/:id', h(async (req) => [await customActivityService.updateEntry(id(req.params.id), entryUpdateInput.parse(req.body ?? {}), user(req), req), 'Entry saved']));
+customActivityRoutes.delete('/entries/:id', h(async (req) => [await customActivityService.removeEntry(id(req.params.id), user(req), req), 'Entry deleted']));
+customActivityRoutes.post('/entries/:id/submit', h(async (req) => [await customActivityService.submitEntry(id(req.params.id), user(req), req), 'Entry submitted for verification']));
+customActivityRoutes.post('/entries/:id/review', h(async (req) => [await customActivityService.reviewEntry(id(req.params.id), reviewInput.parse(req.body ?? {}), user(req), req), 'Decision recorded']));

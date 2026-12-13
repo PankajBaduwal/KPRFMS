@@ -225,6 +225,7 @@ const ApprovalQueuePage = React.lazy(() =>
 const RecordsSetupPage = React.lazy(() => import("../pages/RecordsSetupPage"));
 const GovernancePage = React.lazy(() => import("../pages/GovernancePage"));
 const ImportRecordsPage = React.lazy(() => import("../pages/ImportRecordsPage"));
+const OtherActivitiesPage = React.lazy(() => import("../pages/OtherActivitiesPage"));
 const ResearchOutputsPage = React.lazy(
   () => import("../pages/ResearchOutputsPage"),
 );
@@ -589,6 +590,10 @@ export const router = createBrowserRouter([
       {
         path: "import-records",
         element: lazyRoute(ImportRecordsPage),
+      },
+      {
+        path: "other-activities",
+        element: lazyRoute(OtherActivitiesPage),
       },
       {
         path: "my-scorecard",

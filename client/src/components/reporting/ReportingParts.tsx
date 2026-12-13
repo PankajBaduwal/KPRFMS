@@ -298,7 +298,7 @@ export function describeSpec(v: {
     .filter(([, x]) => (Array.isArray(x) ? x.length > 0 : !!x))
     .map(
       ([k, x]) =>
-        k === "partnerIds"
+        k === "partnerIds" || k === "activityForms"
           ? `${FILTER_LABELS[k]}: ${(Array.isArray(x) ? x : [x]).length} chosen`
           : `${FILTER_LABELS[k] ?? k}: ${(Array.isArray(x) ? x : [x]).map((y) => filterValueLabel(k, String(y))).join(", ")}`,
     );
