@@ -1,7 +1,7 @@
 import { Router } from 'express';
+import { countUniquePublications } from '../services/research-report.service.js';
 import { Faculty } from '../models/Faculty.js';
 import { Department } from '../models/Department.js';
-import { Publication } from '../models/Publication.js';
 import { AcademicActivity } from '../models/AcademicActivity.js';
 import { InstitutionSettings, DEFAULT_ACCENT_COLOR, DEFAULT_TIMEZONE, OPTIONAL_MODULE_KEYS } from '../models/InstitutionSettings.js';
 import { AppError } from '../utils/AppError.js';
@@ -26,7 +26,7 @@ router.get('/overview', async (_req, res, next) => {
       const [faculty, departments, publications, activities] = await Promise.all([
         Faculty.countDocuments(),
         Department.countDocuments({ isActive: true }),
-        Publication.countDocuments({ verificationStatus: 'VERIFIED' }),
+        countUniquePublications({ verificationStatus: 'VERIFIED' }),
         AcademicActivity.countDocuments({ status: 'VERIFIED' }),
       ]);
       entry = { at: Date.now(), data: { faculty, departments, publications, activities } };

@@ -5,6 +5,7 @@ import {
   type IAcademicActivityDoc,
   ACTIVITY_STATUS,
   ACTIVITY_TYPES,
+  roleFromLegacy,
 } from '../models/AcademicActivity.js';
 import { Faculty } from '../models/Faculty.js';
 import { AuditLog, AUDIT_ACTIONS } from '../models/AuditLog.js';
@@ -55,6 +56,10 @@ export class ActivityService {
 
       participationType: input.participationType || undefined,
       role: input.role || undefined,
+      participationRole: input.participationRole || roleFromLegacy({ activityType: input.activityType, participationType: input.participationType, role: input.role, paperPresented: input.paperPresented }),
+      level: input.level || undefined,
+      reportUrl: input.reportUrl || undefined,
+      source: 'SELF',
 
       paperPresented: Boolean(input.paperPresented),
       presentationTitle: input.presentationTitle || undefined,
@@ -93,6 +98,11 @@ export class ActivityService {
     const activity = await AcademicActivity.findById(id);
     if (!activity) {
       throw AppError.notFound('Academic activity record not found.');
+    }
+
+    // Entries added from a verified organised event are kept in step with the event record
+    if (activity.source === 'EVENT') {
+      throw AppError.forbidden('This entry comes from an organised event record. Ask the event coordinator to correct the event.');
     }
 
     // Role and ownership guardrails
@@ -137,6 +147,12 @@ export class ActivityService {
     if (input.participationType !== undefined)
       activity.participationType = input.participationType || undefined;
     if (input.role !== undefined) activity.role = input.role || undefined;
+    if (input.participationRole !== undefined) activity.participationRole = input.participationRole || undefined;
+    if (input.level !== undefined) activity.level = input.level || undefined;
+    if (input.reportUrl !== undefined) activity.reportUrl = input.reportUrl || undefined;
+    // Older text changed and no explicit role given: work the role out again
+    if (input.participationRole === undefined && (input.participationType !== undefined || input.role !== undefined || input.activityType !== undefined))
+      activity.participationRole = roleFromLegacy(activity);
 
     if (input.paperPresented !== undefined)
       activity.paperPresented = Boolean(input.paperPresented);
@@ -305,6 +321,9 @@ export class ActivityService {
       throw AppError.notFound('Academic activity record not found.');
     }
 
+    if (activity.source === 'EVENT' && user.role !== ROLES.ADMIN) {
+      throw AppError.forbidden('This entry comes from an organised event record and is removed through the event.');
+    }
     if (user.role === ROLES.FACULTY) {
       if (activity.userId.toString() !== user.id) {
         throw AppError.forbidden('You can only delete your own academic activities.');
@@ -404,6 +423,8 @@ export class ActivityService {
       filter.academicYear = query.academicYear;
     }
 
+    if (query.participationRole) filter.participationRole = query.participationRole;
+    if (query.level) filter.level = query.level;
     if (query.mode) {
       filter.mode = query.mode;
     }
@@ -514,6 +535,7 @@ export class ActivityService {
       WEBINAR: 0,
       TRAINING: 0,
       TECHNICAL_EVENT: 0,
+      INVITED_TALK: 0,
     };
 
     const activitiesByStatus: Record<string, number> = {

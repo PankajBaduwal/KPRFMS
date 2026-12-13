@@ -8,6 +8,18 @@ export type PatentVerification =
   | 'RETURNED_FOR_CORRECTION'
   | 'REJECTED';
 
+export type PeopleMix = 'FACULTY_ONLY' | 'STUDENT_ONLY' | 'FACULTY_STUDENT' | 'EXTERNAL_ONLY';
+export interface LinkedPersonRecord {
+  order: number;
+  name: string;
+  kind: 'FACULTY' | 'STUDENT' | 'EXTERNAL';
+  facultyId?: string | { _id: string; name?: string; employeeId?: string } | null;
+  studentId?: string | null;
+  registerNumber?: string;
+  programCode?: string;
+  affiliation?: string;
+}
+
 export interface IPatent {
   _id: string;
   facultyId: {
@@ -26,6 +38,13 @@ export interface IPatent {
   patentNumber?: string;
   applicationNumber: string;
   inventors: string[];
+  /** Structured inventors: our faculty, our students and external people */
+  inventorLinks?: LinkedPersonRecord[];
+  inventorMix?: PeopleMix;
+  claimRole?: 'AUTHOR' | 'SUPERVISOR';
+  applicants?: string[];
+  licenceStatus?: 'NONE' | 'UNDER_NEGOTIATION' | 'LICENSED' | 'COMMERCIALISED';
+  technicalReportUrl?: string;
   filingDate: string;
   publicationDate?: string;
   grantDate?: string;
@@ -71,6 +90,11 @@ export interface ICopyright {
   title: string;
   registrationNumber: string;
   applicants: string[];
+  contributorLinks?: LinkedPersonRecord[];
+  contributorMix?: PeopleMix;
+  claimRole?: 'AUTHOR' | 'SUPERVISOR';
+  ownership?: string;
+  registrationStatus?: 'APPLIED' | 'REGISTERED';
   registrationDate: string;
   category: string;
   documentUrl?: string;

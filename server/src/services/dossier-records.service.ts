@@ -6,6 +6,7 @@ import { DocumentRecord } from '../models/Document.js';
 import { AUDIT_ACTIONS } from '../models/AuditLog.js';
 import { FacultyCourse, COURSE_CATEGORIES, COURSE_KINDS, COURSE_MODES } from '../models/FacultyCourse.js';
 import { FacultyAchievement, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_LEVELS } from '../models/FacultyAchievement.js';
+import { FacultyCommittee, COMMITTEE_LEVELS, COMMITTEE_ROLES, COMMITTEE_TYPES } from '../models/FacultyCommittee.js';
 import { RECORD_WORKFLOW, type RecordWorkflowStatus } from '../models/dossierWorkflow.js';
 import { ROLES } from '../permissions/roles.js';
 import { recordAudit } from '../audit/auditLogger.js';
@@ -20,7 +21,7 @@ import type { AuthenticatedUser } from '../types/index.js';
  * academic approvals, so they do not review these records.
  */
 
-export type DossierKind = 'course' | 'achievement';
+export type DossierKind = 'course' | 'achievement' | 'committee';
 
 interface KindConfig {
   model: any;
@@ -31,6 +32,37 @@ interface KindConfig {
   fields: string[];
   /** Whether a record of this shape needs evidence before it can be submitted */
   evidenceRequired: (rec: any) => boolean;
+  /** Checks on the merged record before it is saved */
+  validate?: (rec: Record<string, any>) => void;
+}
+
+const asDate = (v: unknown, what: string) => {
+  const d = new Date(String(v));
+  if (v == null || v === '' || Number.isNaN(d.getTime())) throw AppError.badRequest(`${what} needs a valid date.`);
+  return d;
+};
+
+/** Committee tenure, meetings and reports must hang together */
+function validateCommittee(r: Record<string, any>) {
+  const start = asDate(r.startDate, 'The appointment');
+  const end = r.endDate ? asDate(r.endDate, 'The end of tenure') : null;
+  if (end && end < start) throw AppError.badRequest('The tenure ends before it starts.');
+  const now = Date.now();
+  if (r.meetings !== undefined && !Array.isArray(r.meetings)) throw AppError.badRequest('meetings must be a list.');
+  if (r.reports !== undefined && !Array.isArray(r.reports)) throw AppError.badRequest('reports must be a list.');
+  if ((r.meetings ?? []).length > 200) throw AppError.badRequest('Too many meetings on one record (200 at most).');
+  if ((r.reports ?? []).length > 50) throw AppError.badRequest('Too many reports on one record (50 at most).');
+  for (const m of r.meetings ?? []) {
+    const d = asDate(m?.date, 'Each meeting');
+    if (typeof m.attended !== 'boolean') throw AppError.badRequest('Say whether each meeting was attended.');
+    if (m.attended && d.getTime() > now) throw AppError.badRequest('A meeting in the future cannot be marked attended.');
+    if (d < new Date(start.getTime() - 86_400_000) || (end && d.getTime() > end.getTime() + 86_400_000)) throw AppError.badRequest('A meeting falls outside the tenure.');
+  }
+  for (const x of r.reports ?? []) {
+    if (!x?.title || !String(x.title).trim()) throw AppError.badRequest('Each activity report needs a title.');
+    asDate(x.date, 'Each activity report');
+    if (!x.url || !String(x.url).trim()) throw AppError.badRequest('Each activity report needs its file or link.');
+  }
 }
 
 const EVIDENCE_ACHIEVEMENTS = ['AWARD', 'HONOR', 'RECOGNITION', 'MEMBERSHIP', 'EDITORIAL_ROLE'];
@@ -52,6 +84,15 @@ export const KINDS: Record<DossierKind, KindConfig> = {
     fields: ['category', 'title', 'body', 'date', 'endDate', 'role', 'level', 'description', 'documentIds'],
     evidenceRequired: (r) => EVIDENCE_ACHIEVEMENTS.includes(r.category),
   },
+  committee: {
+    model: FacultyCommittee,
+    recordType: 'FACULTY_COMMITTEE',
+    label: 'Committee service',
+    dateField: 'startDate',
+    fields: ['committeeType', 'title', 'level', 'role', 'body', 'appointmentReference', 'startDate', 'endDate', 'responsibilities', 'meetings', 'reports', 'outcomes', 'documentIds'],
+    evidenceRequired: () => true, // the appointment order
+    validate: validateCommittee,
+  },
 };
 
 export const DOSSIER_OPTIONS = {
@@ -61,6 +102,9 @@ export const DOSSIER_OPTIONS = {
   achievementCategories: ACHIEVEMENT_CATEGORIES,
   achievementLevels: ACHIEVEMENT_LEVELS,
   evidenceRequiredAchievements: EVIDENCE_ACHIEVEMENTS,
+  committeeTypes: COMMITTEE_TYPES,
+  committeeLevels: COMMITTEE_LEVELS,
+  committeeRoles: COMMITTEE_ROLES,
 };
 
 const kindOf = (k: string): KindConfig => {
@@ -196,6 +240,7 @@ export const dossierRecordsService = {
     const f = await ownFaculty(user);
     const data = pick(body, cfg.fields);
     data.documentIds = await checkDocuments(body.documentIds, user.id);
+    cfg.validate?.(data);
     const date = data[cfg.dateField] ? new Date(String(data[cfg.dateField])) : null;
     if (!date || Number.isNaN(date.getTime())) throw AppError.badRequest('A valid date is required.');
     const rec = await cfg.model.create({
@@ -220,6 +265,7 @@ export const dossierRecordsService = {
     if ([RECORD_WORKFLOW.SUBMITTED, RECORD_WORKFLOW.UNDER_REVIEW].includes(rec.status)) throw AppError.conflict('This record is awaiting review; wait for the decision before editing it.');
     const data = pick(body, cfg.fields);
     if (body.documentIds !== undefined) data.documentIds = await checkDocuments(body.documentIds, user.id);
+    cfg.validate?.({ ...rec.toObject(), ...data });
     const from = rec.status as RecordWorkflowStatus;
     // Editing a verified record keeps the approved version and sends the change for review again
     if (from === RECORD_WORKFLOW.VERIFIED) {

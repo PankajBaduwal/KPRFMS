@@ -4,7 +4,7 @@
    ========================================================================== */
 
 .ds-req { color: #b42318; }
-.ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .fd-dialog textarea { resize: vertical; }
 
 .ds-note {
@@ -292,7 +292,7 @@
    ========================================================================== */
 .ds-exp-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -363,7 +363,7 @@
 
 @media (max-width: 960px) {
   .ds-two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -501,7 +501,7 @@
    ========================================================================== */
 .ds-status-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
@@ -588,6 +588,13 @@
     font-size: 1.35rem;
   }
   .ds-exp-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Committee service: meeting and report lines */
+.ds-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.ds-line input:not([type='checkbox']) { flex: 1 1 140px; min-width: 0; }
+.ds-check { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.ds-plain { list-style: none; margin: 0; padding: 0; }
+fieldset.ds-evidence { border: 0; margin: 0; }

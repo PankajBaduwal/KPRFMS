@@ -3,6 +3,7 @@ import { Faculty } from '../models/Faculty.js';
 import { User } from '../models/User.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
+import { FacultyCommittee } from '../models/FacultyCommittee.js';
 import { AppError } from '../utils/AppError.js';
 import { ROLES } from '../permissions/roles.js';
 import { dossierRecordsService } from './dossier-records.service.js';
@@ -17,7 +18,8 @@ import type { UnifiedApprovalRecord, UnifiedStatus } from './approval-queue.serv
  * (department HOD, Dean, Principal; never the owner, never an Admin by role) live in one place.
  */
 
-export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'QUALIFICATION', 'EXPERIENCE'] as const;
+export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'FACULTY_COMMITTEE', 'QUALIFICATION', 'EXPERIENCE'] as const;
+const RECORD_KIND: Record<string, 'course' | 'achievement' | 'committee'> = { FACULTY_COURSE: 'course', FACULTY_ACHIEVEMENT: 'achievement', FACULTY_COMMITTEE: 'committee' };
 export const isDossierQueueType = (t: string) => (DOSSIER_QUEUE_TYPES as readonly string[]).includes(t);
 
 const unified = (s: string): UnifiedStatus =>
@@ -43,15 +45,17 @@ export async function dossierQueueRecords(departmentId: Types.ObjectId, recordTy
   const records: Array<[string, any, any[]]> = [];
   if (want('FACULTY_COURSE')) records.push(['FACULTY_COURSE', FacultyCourse, await FacultyCourse.find(live).lean()]);
   if (want('FACULTY_ACHIEVEMENT')) records.push(['FACULTY_ACHIEVEMENT', FacultyAchievement, await FacultyAchievement.find(live).lean()]);
+  if (want('FACULTY_COMMITTEE')) records.push(['FACULTY_COMMITTEE', FacultyCommittee, await FacultyCommittee.find(live).lean()]);
   for (const [type, , list] of records) {
     for (const r of list) {
       const f = byId.get(String(r.facultyId));
       if (!f) continue;
       const course = type === 'FACULTY_COURSE';
+      const committee = type === 'FACULTY_COMMITTEE';
       out.push({
         id: String(r._id),
         recordType: type,
-        recordTypeLabel: course ? (r.kind === 'CERTIFICATION' ? 'Certification' : 'Course') : human(r.category),
+        recordTypeLabel: committee ? 'Committee service' : course ? (r.kind === 'CERTIFICATION' ? 'Certification' : 'Course') : human(r.category),
         title: r.title,
         academicYear: r.academicYear || '',
         submittedDate: [...(r.history ?? [])].reverse().find((h: any) => h.action === 'SUBMITTED' || h.action === 'RESUBMITTED')?.at ?? r.updatedAt,
@@ -59,7 +63,9 @@ export async function dossierQueueRecords(departmentId: Types.ObjectId, recordTy
         rawStatus: r.status,
         faculty: facultyInfo(f),
         department: dept,
-        summary: course
+        summary: committee
+          ? [human(r.role), human(r.level), `${(r.meetings ?? []).filter((m: any) => m.attended).length}/${(r.meetings ?? []).length} meetings`].filter(Boolean).join(' • ')
+          : course
           ? [r.provider, r.platform, r.durationHours ? `${r.durationHours} hours` : ''].filter(Boolean).join(' • ')
           : [r.body, r.role, human(r.level)].filter(Boolean).join(' • '),
         actionNote: r.reviewComment,
@@ -122,8 +128,8 @@ async function embedded(type: string, id: string) {
 /** Detail in the queue's shape. Access follows each record's own rules. */
 export async function dossierRecordDetail(recordType: string, recordId: string, rawUser: { id?: unknown; _id?: unknown; role: string }) {
   const user = await actor(rawUser);
-  if (recordType === 'FACULTY_COURSE' || recordType === 'FACULTY_ACHIEVEMENT') {
-    const kind = recordType === 'FACULTY_COURSE' ? 'course' : 'achievement';
+  if (RECORD_KIND[recordType]) {
+    const kind = RECORD_KIND[recordType];
     const r: any = await dossierRecordsService.get(user, kind, recordId);
     const f = await Faculty.findById(r.facultyId).select('name employeeId designation email profilePhoto').lean();
     const course = kind === 'course';
@@ -138,7 +144,22 @@ export async function dossierRecordDetail(recordType: string, recordId: string, 
         status: unified(r.status),
         faculty: f ? facultyInfo(f) : { _id: '', name: r.facultyName, employeeId: '', designation: '' },
         department: { _id: String(r.departmentId), name: '', code: '' },
-        customDetails: course
+        customDetails: kind === 'committee'
+          ? {
+              committee: r.title,
+              type: human(r.committeeType),
+              level: human(r.level),
+              role: human(r.role),
+              appointedBy: r.body,
+              appointmentReference: r.appointmentReference,
+              tenure: `${new Date(r.startDate).toLocaleDateString('en-IN')} – ${r.endDate ? new Date(r.endDate).toLocaleDateString('en-IN') : 'continuing'}`,
+              responsibilities: r.responsibilities,
+              meetings: `${(r.meetings ?? []).filter((m: any) => m.attended).length} attended of ${(r.meetings ?? []).length}`,
+              reports: (r.reports ?? []).map((x: any) => x.title),
+              outcomes: r.outcomes,
+              previouslyVerified: r.verifiedSnapshot ? 'Yes — this is a change to a verified record' : undefined,
+            }
+          : course
           ? { type: human(r.kind), category: human(r.category), provider: r.provider, platform: r.platform, mode: human(r.mode), startDate: r.startDate, completionDate: r.completionDate, durationHours: r.durationHours, result: r.result, certificateId: r.certificateId, credentialUrl: r.credentialUrl, skills: (r.skills ?? []).join(', '), description: r.description, previouslyVerified: r.verifiedSnapshot ? 'Yes — this is a change to a verified record' : undefined }
           : { category: human(r.category), body: r.body, level: human(r.level), date: r.date, endDate: r.endDate, role: r.role, description: r.description, previouslyVerified: r.verifiedSnapshot ? 'Yes — this is a change to a verified record' : undefined },
         // Vault documents open through the secure document API (reviewers of this record may open them)
@@ -195,8 +216,8 @@ export async function dossierApprovalAction(p: {
   const comment = p.reason || p.comments;
   let previousStatus = '';
   let newStatus = '';
-  if (p.recordType === 'FACULTY_COURSE' || p.recordType === 'FACULTY_ACHIEVEMENT') {
-    const kind = p.recordType === 'FACULTY_COURSE' ? 'course' : 'achievement';
+  if (RECORD_KIND[p.recordType]) {
+    const kind = RECORD_KIND[p.recordType];
     const before: any = await dossierRecordsService.get(user, kind, p.recordId);
     previousStatus = before.status;
     const after: any = await dossierRecordsService.review(user, kind, p.recordId, p.action === 'APPROVE' ? 'VERIFY' : p.action === 'REJECT' ? 'REJECT' : 'RETURN', comment);

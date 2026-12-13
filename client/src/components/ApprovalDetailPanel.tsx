@@ -13,6 +13,7 @@ import { useAuthStore } from '../stores/authStore';
 import { formatErrorMessage } from '../utils/errorHandler';
 import { fileUrl } from '../utils/fileUrl';
 import { documentService } from '../services/document.service';
+import { CustomFieldsPanel } from './CustomFieldsPanel';
 
 // Vault documents are fetched with the session and opened as a temporary local URL
 const openVaultDocument = async (id: string) => {
@@ -615,6 +616,8 @@ export const ApprovalDetailPanel: React.FC<ApprovalDetailPanelProps> = ({
               )}
             </div>
           )}
+
+          {record && activeTab === 'METADATA' && recordType && recordId && <CustomFieldsPanel recordType={recordType} recordId={recordId} />}
 
           {record && activeTab === 'HISTORY' && (
             <div>

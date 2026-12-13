@@ -49,6 +49,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     title: '',
     fundingAgency: '',
     fundingType: 'Government' as FundingType,
+    grantCategory: 'SPONSORED' as 'SPONSORED' | 'SEED',
     projectNumber: '',
     grantNumber: '',
     sanctionNumber: '',
@@ -86,6 +87,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           title: project.title || '',
           fundingAgency: project.fundingAgency || '',
           fundingType: project.fundingType || 'Government',
+          grantCategory: project.grantCategory || 'SPONSORED',
           projectNumber: project.projectNumber || '',
           grantNumber: project.grantNumber || '',
           sanctionNumber: project.sanctionNumber || '',
@@ -108,6 +110,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           title: '',
           fundingAgency: '',
           fundingType: 'Government',
+          grantCategory: 'SPONSORED',
           projectNumber: '',
           grantNumber: '',
           sanctionNumber: '',
@@ -225,7 +228,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     const payload: Partial<Project> = {
       title: formData.title.trim(),
       fundingAgency: formData.fundingAgency.trim(),
-      fundingType: formData.fundingType,
+      fundingType: formData.grantCategory === 'SEED' ? 'Institutional' : formData.fundingType,
+      grantCategory: formData.grantCategory,
       projectNumber: formData.projectNumber.trim() || undefined,
       grantNumber: formData.grantNumber.trim() || undefined,
       sanctionNumber: formData.sanctionNumber.trim() || undefined,
@@ -340,7 +344,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               hint="Official title of the research proposal as registered with the funding agency."
             />
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               <Input
                 label="Funding Agency"
                 placeholder="e.g. DST-SERB, AICTE, DRDO, ISRO, TCS"
@@ -351,10 +355,21 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 hint="Government ministry, statutory council, or industry partner."
               />
               <Select
+                label="Grant type"
+                options={[
+                  { value: 'SPONSORED', label: 'Sponsored project (outside agency)' },
+                  { value: 'SEED', label: 'Internal seed grant' },
+                ]}
+                value={formData.grantCategory}
+                onChange={(e) => handleChange('grantCategory', e.target.value)}
+                hint="Seed grants are counted apart from sponsored projects."
+              />
+              <Select
                 label="Funding Category"
                 options={FUNDING_TYPE_OPTIONS}
-                value={formData.fundingType}
+                value={formData.grantCategory === 'SEED' ? 'Institutional' : formData.fundingType}
                 onChange={(e) => handleChange('fundingType', e.target.value)}
+                disabled={formData.grantCategory === 'SEED'}
                 required
               />
               <Select
@@ -396,7 +411,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           </legend>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               <Input
                 label="Requested Amount (₹)"
                 type="number"
@@ -425,7 +440,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               <Input
                 label="Proposal Number"
                 placeholder="e.g. DST/EE/2023/8921"
@@ -480,7 +495,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           </legend>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               <Select
                 label="Project Status"
                 options={STATUS_OPTIONS}
@@ -503,7 +518,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: 'var(--space-3)' }}>
               <Input
                 label="Sanctioned / Start Date"
                 type="date"

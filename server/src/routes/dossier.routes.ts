@@ -66,10 +66,10 @@ router.get('/departments', requireRole(ROLES.DEAN, ROLES.PRINCIPAL, ROLES.ADMIN)
 
 router.get('/courses/stats', h(async (req) => [await dossierRecordsService.courseStats(req.user!, { facultyId: str(req.query.facultyId), scope: str(req.query.scope), departmentId: str(req.query.departmentId) }, await getCurrentAcademicYear()), 'Course statistics.']));
 
-// Records: kind is "course" or "achievement"
+// Records: kind is "course", "achievement" or "committee"
 const reviewSchema = z.object({ action: z.enum(['VERIFY', 'RETURN', 'REJECT']), comment: z.string().trim().max(1000).optional() });
-const kinds = ['courses', 'achievements'] as const;
-const kindOf = (k: string) => (k === 'courses' ? 'course' : 'achievement');
+const kinds = ['courses', 'achievements', 'committees'] as const;
+const kindOf = (k: string) => (k === 'courses' ? 'course' : k === 'committees' ? 'committee' : 'achievement');
 
 for (const k of kinds) {
   const kind = kindOf(k);

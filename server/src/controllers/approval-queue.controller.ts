@@ -6,6 +6,8 @@ import {
   approvalActionSchema,
 } from '../validators/approval-queue.validator.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+import { delegationService } from '../services/delegation.service.js';
+import { ROLES } from '../permissions/roles.js';
 
 export class ApprovalQueueController {
   /**
@@ -23,7 +25,12 @@ export class ApprovalQueueController {
         query.departmentId
       );
 
+      // Delegated verifiers see only the record types their delegations cover
+      const allowedRecordTypes =
+        user.role === ROLES.FACULTY ? await delegationService.allowedRecordTypes(user.id, departmentId.toString()) : undefined;
+
       const result = await approvalQueueService.getApprovalQueue({
+        allowedRecordTypes,
         departmentId,
         statusTab: query.status,
         recordType: query.recordType,

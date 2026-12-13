@@ -48,7 +48,7 @@ const ayStart = (ay: string) => new Date(Number(ay.slice(0, 4)), AY_START_MONTH,
 
 /** Where each category's records come from, which of them count, and the date that places them in a period. */
 const SOURCES: Record<RankingCategory, { model: any; verified: () => Record<string, unknown>; pending: () => Record<string, unknown>; date: string }> = {
-  publications: { model: Publication, verified: () => ({ verificationStatus: 'VERIFIED' }), pending: () => ({ verificationStatus: { $in: ['SUBMITTED', 'UNDER_REVIEW'] } }), date: '$publicationDate' },
+  publications: { model: Publication, verified: () => ({ verificationStatus: 'VERIFIED', claimRole: { $ne: 'SUPERVISOR' } }), pending: () => ({ verificationStatus: { $in: ['SUBMITTED', 'UNDER_REVIEW'] }, claimRole: { $ne: 'SUPERVISOR' } }), date: '$publicationDate' },
   projects: { model: Project, verified: verifiedFundedMatch, pending: () => ({ status: { $in: FUNDED_STATUSES }, verificationStatus: 'SUBMITTED' }), date: '$approvalDate' },
   funding: { model: Project, verified: verifiedFundedMatch, pending: () => ({ status: { $in: FUNDED_STATUSES }, verificationStatus: 'SUBMITTED' }), date: '$approvalDate' },
   patents: { model: Patent, verified: () => ({ verificationStatus: 'VERIFIED' }), pending: () => ({ verificationStatus: { $in: ['SUBMITTED', 'UNDER_REVIEW'] } }), date: '$filingDate' },

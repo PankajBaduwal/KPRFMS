@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { countUniquePublications } from './research-report.service.js';
 import { verifiedFundedMatch } from './funding-lifecycle.js';
 import { AppError } from '../utils/AppError.js';
 import { Department } from '../models/Department.js';
@@ -149,13 +150,13 @@ export class DeanConsoleService {
     const departmentsCount = await Department.countDocuments({ isActive: true });
 
     // 2. Publications
-    const totalPubs = await Publication.countDocuments({ ...yearFilter });
-    const verifiedPubs = await Publication.countDocuments({ ...yearFilter, verificationStatus: 'VERIFIED' });
+    const totalPubs = await countUniquePublications({ ...yearFilter });
+    const verifiedPubs = await countUniquePublications({ ...yearFilter, verificationStatus: 'VERIFIED' });
     const submittedPubs = await Publication.countDocuments({
       ...yearFilter,
       verificationStatus: { $in: ['SUBMITTED', 'UNDER_REVIEW'] },
     });
-    const scopusOrSciPubs = await Publication.countDocuments({
+    const scopusOrSciPubs = await countUniquePublications({
       ...yearFilter,
       indexing: { $in: ['SCOPUS', 'SCI', 'SCIE', 'WEB_OF_SCIENCE'] },
     });
@@ -208,7 +209,7 @@ export class DeanConsoleService {
     const filedPatents = await Patent.countDocuments({ ...yearFilter, status: 'FILED' });
 
     // 7. Conferences (Conference publications + Conference activities)
-    const confPubs = await Publication.countDocuments({
+    const confPubs = await countUniquePublications({
       ...yearFilter,
       publicationType: 'CONFERENCE',
     });
@@ -358,8 +359,8 @@ export class DeanConsoleService {
       const averageHours = allocations.length > 0 ? Math.round((totalAssignedHours / allocatedFacultyCount) * 10) / 10 : 0;
 
       // 3. Publications
-      const totalPubs = await Publication.countDocuments({ departmentId: deptId, ...yearFilter });
-      const verifiedPubs = await Publication.countDocuments({ departmentId: deptId, ...yearFilter, verificationStatus: 'VERIFIED' });
+      const totalPubs = await countUniquePublications({ departmentId: deptId, ...yearFilter });
+      const verifiedPubs = await countUniquePublications({ departmentId: deptId, ...yearFilter, verificationStatus: 'VERIFIED' });
 
       // 4. Research Projects
       const totalProjects = await Project.countDocuments({ departmentId: deptId, ...yearFilter });

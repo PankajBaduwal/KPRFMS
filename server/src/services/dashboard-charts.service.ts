@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { countUniquePublications, ONE_PER_PAPER, ONE_PER_PATENT } from './research-report.service.js';
 import { verifiedFundedMatch } from './funding-lifecycle.js';
 import { Publication } from '../models/Publication.js';
 import { Project } from '../models/Project.js';
@@ -32,6 +33,8 @@ const shortYear = (ay: string) => `${ay.slice(2, 4)}-${ay.slice(7, 9)}`;
 async function publicationsByYear(match: Record<string, unknown>, years: string[], groupField: 'publicationType' | 'quartile') {
   const rows = await Publication.aggregate([
     { $match: { ...match, academicYear: { $in: years }, verificationStatus: 'VERIFIED' } },
+    // One faculty member: their own authorship only. A department or more: each paper once.
+    ...(match.facultyId ? [{ $match: { claimRole: { $ne: 'SUPERVISOR' } } }] : ONE_PER_PAPER),
     { $group: { _id: { year: '$academicYear', key: `$${groupField}` }, count: { $sum: 1 } } },
   ]);
   return years.map((year) => {
@@ -151,13 +154,19 @@ export const dashboardChartsService = {
       await Promise.all([
         Publication.aggregate([
           { $match: { academicYear: { $in: years }, verificationStatus: 'VERIFIED' } },
+          ...ONE_PER_PAPER,
           { $group: { _id: '$academicYear', n: { $sum: 1 } } },
         ]),
         Project.aggregate([
           { $match: { academicYear: { $in: years }, ...verifiedFundedMatch() } },
           { $group: { _id: '$academicYear', amount: { $sum: '$sanctionedAmount' } } },
         ]),
-        Publication.aggregate([{ $match: { academicYear: current, verificationStatus: 'VERIFIED' } }, { $group: { _id: '$departmentId', n: { $sum: 1 } } }]),
+        // Per department: each paper once within the department
+        Publication.aggregate([
+          { $match: { academicYear: current, verificationStatus: 'VERIFIED' } },
+          { $group: { _id: { dept: '$departmentId', paper: { $ifNull: ['$canonicalId', '$_id'] } } } },
+          { $group: { _id: '$_id.dept', n: { $sum: 1 } } },
+        ]),
         Project.aggregate([
           { $match: { academicYear: current, ...verifiedFundedMatch() } },
           { $group: { _id: '$departmentId', n: { $sum: 1 } } },
@@ -166,10 +175,10 @@ export const dashboardChartsService = {
           { $match: { academicYear: current, status: { $ne: 'REJECTED' } } },
           { $group: { _id: { dept: '$departmentId', type: '$activityType' }, n: { $sum: 1 } } },
         ]),
-        Patent.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
+        Patent.aggregate([...ONE_PER_PATENT, { $group: { _id: '$status', n: { $sum: 1 } } }]),
         attendanceRate({}, new Date(Date.now() - 30 * 86_400_000)),
-        Publication.countDocuments({ academicYear: years[years.length - 2], verificationStatus: 'VERIFIED' }),
-        Publication.countDocuments({ academicYear: current, verificationStatus: 'VERIFIED' }),
+        countUniquePublications({ academicYear: years[years.length - 2], verificationStatus: 'VERIFIED' }),
+        countUniquePublications({ academicYear: current, verificationStatus: 'VERIFIED' }),
       ]);
 
     const researchTrend = years.map((ay) => ({

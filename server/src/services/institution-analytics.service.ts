@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { ONE_PER_PAPER } from './research-report.service.js';
 import { AppError } from '../utils/AppError.js';
 import { Department } from '../models/Department.js';
 import { Faculty } from '../models/Faculty.js';
@@ -384,6 +385,7 @@ export class InstitutionAnalyticsService {
     const [pubYearTrends, pubByType, pubByIndexing, pubByQuartile, pubTotals] = await Promise.all([
       Publication.aggregate([
         { $match: pubMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: '$academicYear',
@@ -398,21 +400,25 @@ export class InstitutionAnalyticsService {
       ]),
       Publication.aggregate([
         { $match: pubMatch },
+        ...ONE_PER_PAPER,
         { $group: { _id: '$publicationType', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
       Publication.aggregate([
         { $match: pubMatch },
+        ...ONE_PER_PAPER,
         { $group: { _id: '$indexing', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
       Publication.aggregate([
         { $match: pubMatch },
+        ...ONE_PER_PAPER,
         { $group: { _id: '$quartile', count: { $sum: 1 } } },
         { $sort: { _id: 1 } },
       ]),
       Publication.aggregate([
         { $match: pubMatch },
+        ...ONE_PER_PAPER,
         {
           $group: {
             _id: null,

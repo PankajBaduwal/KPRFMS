@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { Faculty } from '../models/Faculty.js';
 import { User } from '../models/User.js';
 import { Department } from '../models/Department.js';
-import { Publication } from '../models/Publication.js';
+import { Publication, AUTHOR_CLAIMS } from '../models/Publication.js';
 import { Project } from '../models/Project.js';
 import { Patent } from '../models/Patent.js';
 import { Copyright } from '../models/Copyright.js';
@@ -256,9 +256,9 @@ const ACT_WAIT = { status: { $in: ['SUBMITTED', 'UNDER_REVIEW'] } };
 const ORGANISED = { $or: [{ role: /organi|coordinat|conven/i }, { participationType: /organi|coordinat|conven/i }] };
 
 export const METRICS: Metric[] = [
-  { key: 'publications', label: 'Verified publications', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: VER, submitted: WAIT },
-  { key: 'journalPublications', label: 'Verified journal publications', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: { ...VER, publicationType: { $in: ['JOURNAL', 'REVIEW_PAPER'] } }, submitted: { ...WAIT, publicationType: { $in: ['JOURNAL', 'REVIEW_PAPER'] } } },
-  { key: 'conferencePublications', label: 'Verified conference papers', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: { ...VER, publicationType: 'CONFERENCE' }, submitted: { ...WAIT, publicationType: 'CONFERENCE' } },
+  { key: 'publications', label: 'Verified publications', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: { ...VER, ...AUTHOR_CLAIMS }, submitted: { ...WAIT, ...AUTHOR_CLAIMS } },
+  { key: 'journalPublications', label: 'Verified journal publications', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: { ...VER, ...AUTHOR_CLAIMS, publicationType: { $in: ['JOURNAL', 'REVIEW_PAPER'] } }, submitted: { ...WAIT, ...AUTHOR_CLAIMS, publicationType: { $in: ['JOURNAL', 'REVIEW_PAPER'] } } },
+  { key: 'conferencePublications', label: 'Verified conference papers', group: 'Research & publications', model: Publication, owner: 'facultyId', verified: { ...VER, ...AUTHOR_CLAIMS, publicationType: 'CONFERENCE' }, submitted: { ...WAIT, ...AUTHOR_CLAIMS, publicationType: 'CONFERENCE' } },
   { key: 'grantsApplied', label: 'Grant applications made', group: 'Research & publications', model: Project, owner: 'facultyId', verified: { status: { $nin: ['IDEA', 'DRAFT'] }, verificationStatus: 'VERIFIED' }, submitted: { status: { $nin: ['IDEA', 'DRAFT'] }, verificationStatus: 'SUBMITTED' } },
   { key: 'grantsSanctioned', label: 'Grants sanctioned (verified)', group: 'Research & publications', model: Project, owner: 'facultyId', verified: verifiedFundedMatch(), submitted: { status: { $in: ['SANCTIONED', 'ONGOING', 'COMPLETED'] }, verificationStatus: 'SUBMITTED' } },
   { key: 'grantValue', label: 'Verified sanctioned value (₹)', group: 'Research & publications', model: Project, owner: 'facultyId', verified: verifiedFundedMatch(), sum: 'sanctionedAmount' },

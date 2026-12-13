@@ -23,6 +23,7 @@ import {
   ReviewStudentProjectModal,
   StudentProjectDetailModal
 } from '../components';
+import { StudentProjectOutcomesModal } from '../components/funding/StudentProjectOutcomesModal';
 
 // Workflow order used for the stage tracker, the stage pills and "workflow" sorting
 const WORKFLOW: StudentProjectStatus[] = [
@@ -142,6 +143,7 @@ export const StudentProjectsPage: React.FC = () => {
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<StudentProject | null>(null);
+  const [researchFor, setResearchFor] = useState<StudentProject | null>(null);
 
   // Deletion confirm state
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -317,6 +319,9 @@ export const StudentProjectsPage: React.FC = () => {
         </button>
         <button type="button" className="phd-action-btn" onClick={() => openReview(p)} title="Update status" aria-label={`Update status of ${p.projectTitle}`}>
           <i className="bi bi-arrow-repeat" />
+        </button>
+        <button type="button" className="phd-action-btn" onClick={() => setResearchFor(p)} title="Research details: meetings, assessment, expos, awards and outcomes" aria-label={`Research details of ${p.projectTitle}`}>
+          <i className="bi bi-journal-check" />
         </button>
         {canEdit && (
           <button type="button" className="phd-action-btn" onClick={() => openEdit(p)} title="Edit project" aria-label={`Edit ${p.projectTitle}`}>
@@ -705,6 +710,8 @@ export const StudentProjectsPage: React.FC = () => {
         onUpdateStatus={handleUpdateStatus}
         userRole={user?.role}
       />
+
+      <StudentProjectOutcomesModal project={researchFor} canEdit={researchFor ? canEditProject(researchFor) : false} onClose={() => setResearchFor(null)} onSaved={() => fetchData()} />
 
       <StudentProjectDetailModal
         isOpen={isDetailModalOpen}

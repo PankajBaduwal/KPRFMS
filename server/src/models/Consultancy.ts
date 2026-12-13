@@ -8,6 +8,16 @@ export const CONSULTANCY_STATUS = {
   TERMINATED: 'TERMINATED',
 } as const;
 
+export const CONSULTANCY_CLIENT_TYPES = ['INDUSTRY', 'GOVERNMENT', 'ACADEMIC', 'NGO', 'OTHER'] as const;
+
+export interface IConsultancyReceipt {
+  _id: Types.ObjectId;
+  date: Date;
+  amount: number;
+  reference?: string;
+  evidenceUrl?: string;
+}
+
 export type ConsultancyStatus = (typeof CONSULTANCY_STATUS)[keyof typeof CONSULTANCY_STATUS];
 
 export const CONSULTANCY_VERIFICATION = {
@@ -36,6 +46,14 @@ export interface IConsultancyDocument extends Document {
   endDate?: Date;
   status: ConsultancyStatus;
   agreementUrl?: string;
+  /** What the work covers */
+  scope?: string;
+  clientType?: (typeof CONSULTANCY_CLIENT_TYPES)[number];
+  partnerInstitutionId?: Types.ObjectId;
+  /** Payments actually received; `value` is the sanctioned / agreed amount */
+  receipts: IConsultancyReceipt[];
+  receivedAmount: number;
+  completionReportUrl?: string;
   verificationStatus: ConsultancyVerification;
   academicYear: string;
   submittedAt?: Date;
@@ -137,6 +155,22 @@ const consultancySchema = new Schema<IConsultancyDocument>(
       type: String,
       trim: true,
     },
+    scope: { type: String, trim: true, maxlength: 2000 },
+    clientType: { type: String, enum: CONSULTANCY_CLIENT_TYPES },
+    partnerInstitutionId: { type: Schema.Types.ObjectId, ref: 'PartnerInstitution' },
+    receipts: {
+      type: [
+        {
+          date: { type: Date, required: true },
+          amount: { type: Number, required: true, min: 0 },
+          reference: { type: String, trim: true, maxlength: 100 },
+          evidenceUrl: { type: String, trim: true, maxlength: 500 },
+        },
+      ],
+      default: [],
+    },
+    receivedAmount: { type: Number, default: 0, min: 0 },
+    completionReportUrl: { type: String, trim: true, maxlength: 500 },
   },
   {
     timestamps: true,

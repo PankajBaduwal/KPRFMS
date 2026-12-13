@@ -48,6 +48,8 @@ export const projectSchema = z.object({
   ]).default(FUNDING_TYPES.GOVERNMENT),
   projectNumber: z.string().trim().optional(),
   grantNumber: z.string().trim().optional(),
+  /** Internal seed grant, or a project sponsored by an outside agency */
+  grantCategory: z.enum(['SPONSORED', 'SEED']).optional(),
   sanctionNumber: z.string().trim().optional(),
   proposalNumber: z.string().trim().optional(),
   requestedAmount: z.coerce.number().min(0, 'Requested amount must be non-negative'),

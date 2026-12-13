@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ACTIVITY_TYPES, ACTIVITY_STATUS, ACTIVITY_MODES, type ActivityType } from '../models/AcademicActivity.js';
+import { ACTIVITY_TYPES, ACTIVITY_STATUS, ACTIVITY_MODES, ACTIVITY_LEVELS, PARTICIPATION_ROLES, type ActivityType } from '../models/AcademicActivity.js';
 
 export const activitySchema = z.object({
   activityType: z.enum(Object.values(ACTIVITY_TYPES) as [ActivityType, ...ActivityType[]]),
@@ -32,6 +32,11 @@ export const activitySchema = z.object({
   // Participation & Role
   participationType: z.string().trim().max(100).optional().nullable(),
   role: z.string().trim().max(100).optional().nullable(),
+  /** Attended, presented, organised or resource person (worked out from the older text when left out) */
+  participationRole: z.enum(PARTICIPATION_ROLES).optional().nullable(),
+  level: z.enum(ACTIVITY_LEVELS).optional().nullable(),
+  /** Attendance or organisation report */
+  reportUrl: z.string().trim().max(500).optional().nullable(),
 
   // Conference specific
   paperPresented: z.boolean().default(false),
@@ -97,6 +102,8 @@ export const activityFilterQuerySchema = z.object({
   departmentId: z.string().trim().optional(),
   facultyId: z.string().trim().optional(),
   myActivities: z.coerce.boolean().optional(),
+  participationRole: z.enum(PARTICIPATION_ROLES).optional(),
+  level: z.enum(ACTIVITY_LEVELS).optional(),
 });
 
 export type ActivityInput = z.infer<typeof activitySchema>;

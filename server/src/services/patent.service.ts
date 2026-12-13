@@ -17,6 +17,8 @@ import type {
   PatentFilterQuery,
 } from '../validators/patent.validator.js';
 import { notifyDecision, notifySubmitted } from './workflow-notify.js';
+import { resolvePeople, peopleFromNames } from './ipr-people.service.js';
+import { identifierKey } from '../models/linkedPerson.js';
 
 export class PatentService {
   private async getFacultyForUser(user: AuthenticatedUser) {
@@ -25,6 +27,14 @@ export class PatentService {
       throw AppError.notFound('Faculty profile not found for the current user.');
     }
     return faculty;
+  }
+
+  /** One record per faculty member per patent (same jurisdiction and application number) */
+  private async assertNotDuplicate(facultyId: unknown, familyKey: string, exceptId?: unknown) {
+    const filter: Record<string, unknown> = { facultyId, familyKey };
+    if (exceptId) filter._id = { $ne: exceptId };
+    const dup = await Patent.findOne(filter).select('_id title').lean();
+    if (dup) throw new AppError(`You have already recorded this patent ("${dup.title}").`, 409, 'DUPLICATE_CLAIM', [{ patentId: String(dup._id) }]);
   }
 
   private async logAudit(
@@ -52,9 +62,24 @@ export class PatentService {
     req?: Request
   ): Promise<IPatentDocument> {
     const faculty = await this.getFacultyForUser(user);
+    const claimRole = input.claimRole ?? 'AUTHOR';
+    if (!input.inventorLinks?.length && !input.inventors?.length) throw AppError.badRequest('At least one inventor is required.');
+    if (claimRole === 'SUPERVISOR' && !input.inventorLinks?.length) throw AppError.badRequest('Link the student inventors when recording a supervised patent.');
+    const people = input.inventorLinks?.length
+      ? await resolvePeople(input.inventorLinks, faculty, claimRole, 'inventor')
+      : peopleFromNames(input.inventors ?? [], faculty, claimRole);
+    const familyKey = identifierKey(input.jurisdiction ?? 'Indian', input.applicationNumber);
+    await this.assertNotDuplicate(faculty._id, familyKey);
 
     const patent = await Patent.create({
       ...input,
+      claimRole,
+      familyKey,
+      inventors: people.names,
+      inventorLinks: people.people,
+      inventorMix: people.mix,
+      applicants: input.applicants ?? [],
+      technicalReportUrl: input.technicalReportUrl || undefined,
       filingDate: new Date(input.filingDate),
       publicationDate: input.publicationDate ? new Date(input.publicationDate) : undefined,
       grantDate: input.grantDate ? new Date(input.grantDate) : undefined,
@@ -105,6 +130,29 @@ export class PatentService {
     }
 
     Object.assign(patent, input);
+    if (input.inventorLinks || input.inventors || input.claimRole || input.jurisdiction || input.applicationNumber) {
+      const owner = await Faculty.findById(patent.facultyId).select('name departmentId').lean();
+      if (!owner) throw AppError.notFound('Faculty profile for this patent was not found.');
+      const role = patent.claimRole ?? 'AUTHOR';
+      const people = input.inventorLinks?.length
+        ? await resolvePeople(input.inventorLinks, owner, role, 'inventor', patent.inventorLinks)
+        : input.inventors
+          ? peopleFromNames(input.inventors, owner, role)
+          : patent.inventorLinks?.length
+            ? await resolvePeople(
+                patent.inventorLinks.map((p) => ({ name: p.name, kind: p.kind, facultyId: p.facultyId ? String(p.facultyId) : undefined, studentId: p.studentId ? String(p.studentId) : undefined, affiliation: p.affiliation })),
+                owner,
+                role,
+                'inventor',
+                patent.inventorLinks
+              )
+            : peopleFromNames(patent.inventors, owner, role);
+      patent.inventorLinks = people.people;
+      patent.inventors = people.names;
+      patent.inventorMix = people.mix;
+      patent.familyKey = identifierKey(patent.jurisdiction, patent.applicationNumber);
+      await this.assertNotDuplicate(patent.facultyId, patent.familyKey, patent._id);
+    }
     await patent.save();
 
     await this.logAudit(req, user, AUDIT_ACTIONS.PATENT_UPDATED, {

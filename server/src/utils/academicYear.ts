@@ -85,3 +85,11 @@ export async function getAcademicYearOptions(usedYears: unknown[] = []): Promise
     source,
   };
 }
+
+/** First and last moment of an academic year ("2025-2026" → 1 June 2025 to 31 May 2026). */
+export function academicYearRange(year: string): { start: Date; end: Date } {
+  const m = ACADEMIC_YEAR_PATTERN.exec(year);
+  if (!m) throw new Error(`Not an academic year: ${year}`);
+  const y = Number(m[1]);
+  return { start: new Date(y, ACADEMIC_YEAR_START_MONTH, 1), end: new Date(new Date(y + 1, ACADEMIC_YEAR_START_MONTH, 1).getTime() - 1) };
+}

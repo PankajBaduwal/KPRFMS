@@ -7,6 +7,7 @@ export const ACTIVITY_TYPES = {
   WEBINAR: 'WEBINAR',
   TRAINING: 'TRAINING',
   TECHNICAL_EVENT: 'TECHNICAL_EVENT',
+  INVITED_TALK: 'INVITED_TALK',
 } as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[keyof typeof ACTIVITY_TYPES];
@@ -20,6 +21,7 @@ export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
   WEBINAR: 'Webinar',
   TRAINING: 'Training Programme',
   TECHNICAL_EVENT: 'Technical Event (hackathon, symposium, expo)',
+  INVITED_TALK: 'Invited Talk / Guest Lecture',
 };
 
 export const ACTIVITY_TYPE_SHORT_LABELS: Record<ActivityType, string> = {
@@ -31,6 +33,26 @@ export const ACTIVITY_TYPE_SHORT_LABELS: Record<ActivityType, string> = {
   WEBINAR: 'Webinar',
   TRAINING: 'Training',
   TECHNICAL_EVENT: 'Technical event',
+  INVITED_TALK: 'Invited talk',
+};
+
+/** What the faculty member did at the event, counted separately */
+export const PARTICIPATION_ROLES = ['ATTENDED', 'PRESENTED', 'ORGANISED', 'RESOURCE_PERSON'] as const;
+export type ParticipationRole = (typeof PARTICIPATION_ROLES)[number];
+export const PARTICIPATION_ROLE_LABELS: Record<ParticipationRole, string> = {
+  ATTENDED: 'Attended',
+  PRESENTED: 'Presented',
+  ORGANISED: 'Organised',
+  RESOURCE_PERSON: 'Resource person',
+};
+export const ACTIVITY_LEVELS = ['DEPARTMENT', 'INSTITUTION', 'STATE', 'NATIONAL', 'INTERNATIONAL'] as const;
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
+export const ACTIVITY_LEVEL_LABELS: Record<ActivityLevel, string> = {
+  DEPARTMENT: 'Department',
+  INSTITUTION: 'Institution',
+  STATE: 'State',
+  NATIONAL: 'National',
+  INTERNATIONAL: 'International',
 };
 
 export const ACTIVITY_STATUS = {
@@ -112,6 +134,14 @@ export interface AcademicActivity {
   // FDP / STTP specific
   mode?: ActivityMode;
 
+  participationRole?: ParticipationRole;
+  eventRoles?: ParticipationRole[];
+  level?: ActivityLevel;
+  reportUrl?: string;
+  eventId?: string;
+  /** EVENT: added from a verified organised event and kept in step with it */
+  source?: 'SELF' | 'EVENT';
+
   // Certificate / Document
   certificateUrl?: string;
   certificateFileName?: string;
@@ -155,6 +185,9 @@ export interface ActivityInput {
   certificateUrl?: string | null;
   certificateFileName?: string | null;
   remarks?: string | null;
+  participationRole?: ParticipationRole | null;
+  level?: ActivityLevel | null;
+  reportUrl?: string | null;
 }
 
 export interface ActivityFilters {

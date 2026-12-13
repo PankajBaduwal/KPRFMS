@@ -43,6 +43,9 @@ export const QUEUE_TYPES: Record<string, string> = {
   ATTENDANCE_CORRECTION: 'Attendance corrections',
   FACULTY_COURSE: 'Courses & certifications',
   FACULTY_ACHIEVEMENT: 'Achievements',
+  FACULTY_COMMITTEE: 'Committee service',
+  PROTOTYPE: 'Prototypes',
+  ORGANISED_EVENT: 'Organised events',
   QUALIFICATION: 'Qualifications',
   EXPERIENCE: 'Experience',
 };

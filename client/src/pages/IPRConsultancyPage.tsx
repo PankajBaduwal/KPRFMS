@@ -38,6 +38,8 @@ import {
 import { fileUrl } from '../utils/fileUrl';
 import { useOpenFromQuery } from '../hooks/useOpenFromQuery';
 
+import { ConsultancyReceiptsModal } from '../components/funding/ConsultancyReceiptsModal';
+
 type IPRTab = 'PATENTS' | 'COPYRIGHTS' | 'CONSULTANCY' | 'ANALYTICS';
 
 export const IPRConsultancyPage: React.FC = () => {
@@ -92,6 +94,7 @@ export const IPRConsultancyPage: React.FC = () => {
 
   const [consultancyModalOpen, setConsultancyModalOpen] = useState(false);
   const [selectedConsultancy, setSelectedConsultancy] = useState<IConsultancy | null>(null);
+  const [receiptsFor, setReceiptsFor] = useState<{ cs: IConsultancy; canEdit: boolean } | null>(null);
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<{
@@ -333,7 +336,7 @@ export const IPRConsultancyPage: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
             gap: '16px',
           }}
         >
@@ -1028,6 +1031,9 @@ export const IPRConsultancyPage: React.FC = () => {
                         <span style={{ fontWeight: 700, color: 'var(--color-success)', fontSize: 'var(--font-sm)' }}>
                           {formatINR(cs.value)}
                         </span>
+                        {Number((cs as IConsultancy & { receivedAmount?: number }).receivedAmount ?? 0) > 0 && (
+                          <div style={{ fontSize: '11px', color: 'var(--color-info)' }}>Received {formatINR((cs as IConsultancy & { receivedAmount?: number }).receivedAmount ?? 0)}</div>
+                        )}
                       </td>
 
                       <td style={{ padding: '12px 16px', fontSize: 'var(--font-xs)', whiteSpace: 'nowrap' }}>
@@ -1088,6 +1094,14 @@ export const IPRConsultancyPage: React.FC = () => {
 
                       <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          <Button
+                            variant="outline"
+                            icon={<i className="bi bi-cash-stack" />}
+                            onClick={() => setReceiptsFor({ cs, canEdit: isOwner || canReview })}
+                            title="Scope, payments received, completion report and outcomes"
+                          >
+                            Payments
+                          </Button>
                           {canEdit && (
                             <Button
                               variant="outline"
@@ -1240,6 +1254,8 @@ export const IPRConsultancyPage: React.FC = () => {
           fetchData();
         }}
       />
+
+      <ConsultancyReceiptsModal consultancy={receiptsFor?.cs ?? null} canEdit={!!receiptsFor?.canEdit} onClose={() => setReceiptsFor(null)} onSaved={() => fetchData()} />
 
       <ConsultancyModal
         isOpen={consultancyModalOpen}

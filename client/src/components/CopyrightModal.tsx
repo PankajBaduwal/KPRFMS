@@ -5,6 +5,8 @@ import { Input } from './Input';
 import { Select } from './Select';
 import { Alert } from './Alert';
 import { iprService } from '../services/ipr.service';
+import { facultyService } from '../services/faculty.service';
+import { LinkedPeopleEditor, newPersonRow, rowsFrom, rowsToLinks, type PersonRow } from './research/LinkedPeopleEditor';
 import { useAcademicYears } from '../hooks/useAcademicYears';
 import type { ICopyright } from '../types/ipr';
 
@@ -25,6 +27,11 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [applicants, setApplicants] = useState('');
   const [registrationDate, setRegistrationDate] = useState('');
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [peopleTouched, setPeopleTouched] = useState(false);
+  const [supervised, setSupervised] = useState(false);
+  const [registrationStatus, setRegistrationStatus] = useState<'APPLIED' | 'REGISTERED'>('REGISTERED');
+  const [ownership, setOwnership] = useState('');
   const [category, setCategory] = useState('Software Code / Computer Program');
   const { currentYear, years, options: yearOptions } = useAcademicYears();
   const [academicYear, setAcademicYear] = useState('');
@@ -41,6 +48,10 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
       setTitle(copyright.title || '');
       setRegistrationNumber(copyright.registrationNumber || '');
       setApplicants(copyright.applicants?.join(', ') || '');
+      setPeople(copyright.contributorLinks?.length ? rowsFrom(copyright.contributorLinks, []) : [newPersonRow()]);
+      setSupervised(copyright.claimRole === 'SUPERVISOR');
+      setRegistrationStatus(copyright.registrationStatus || 'REGISTERED');
+      setOwnership(copyright.ownership || '');
       setRegistrationDate(copyright.registrationDate ? copyright.registrationDate.split('T')[0] : '');
       setCategory(copyright.category || 'Software Code / Computer Program');
       setAcademicYear(copyright.academicYear || currentYear);
@@ -49,11 +60,23 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
       setTitle('');
       setRegistrationNumber('');
       setApplicants('');
+      setPeople([newPersonRow()]);
+      setSupervised(false);
+      setRegistrationStatus('REGISTERED');
+      setOwnership('');
+      facultyService
+        .getMyProfile()
+        .then((me) => {
+          const m = me as unknown as { _id?: string; name?: string; employeeId?: string };
+          if (m?._id) setPeople([newPersonRow({ kind: 'FACULTY', person: { id: m._id, name: m.name ?? 'Me', detail: m.employeeId } })]);
+        })
+        .catch(() => undefined);
       setRegistrationDate('');
       setCategory('Software Code / Computer Program');
       setAcademicYear('');
       setDocumentUrl('');
     }
+    setPeopleTouched(false);
     setError(null);
   }, [copyright, isOpen]);
 
@@ -85,6 +108,13 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
       setError('Please provide title, registration number, applicants, and registration date.');
       return;
     }
+    // Older records without linked contributors keep using the applicant names until someone adds them
+    const sendLinks = !copyright || peopleTouched || Boolean(copyright.contributorLinks?.length) || supervised !== (copyright.claimRole === 'SUPERVISOR');
+    const linked = rowsToLinks(people, 'contributor');
+    if (sendLinks && 'error' in linked) {
+      setError(linked.error);
+      return;
+    }
 
     try {
       savingRef.current = true;
@@ -99,15 +129,18 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
           .map((a) => a.trim())
           .filter(Boolean),
         registrationDate,
+        registrationStatus,
+        ownership: ownership.trim(),
+        ...(sendLinks && 'links' in linked ? { contributorLinks: linked.links, claimRole: supervised ? 'SUPERVISOR' : 'AUTHOR' } : {}),
         category: category.trim(),
         academicYear: academicYear.trim(),
         documentUrl: documentUrl || undefined,
       };
 
       if (copyright) {
-        await iprService.updateCopyright(copyright._id, payload);
+        await iprService.updateCopyright(copyright._id, payload as Partial<ICopyright>);
       } else {
-        await iprService.createCopyright(payload);
+        await iprService.createCopyright(payload as Partial<ICopyright>);
       }
 
       onSuccess();
@@ -150,7 +183,7 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
           required
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
           <Input
             label="Registration / Diary Number *"
             value={registrationNumber}
@@ -181,10 +214,35 @@ export const CopyrightModal: React.FC<CopyrightModalProps> = ({
           required
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <LinkedPeopleEditor
+          label="Authors / contributors of the work"
+          word="contributor"
+          rows={people}
+          onChange={(rows) => {
+            setPeople(rows);
+            setPeopleTouched(true);
+          }}
+          supervised={supervised}
+          onSupervisedChange={setSupervised}
+        />
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
+          <Select
+            label="Registration status *"
+            value={registrationStatus}
+            onChange={(e) => setRegistrationStatus(e.target.value as 'APPLIED' | 'REGISTERED')}
+            options={[
+              { value: 'APPLIED', label: 'Applied (diary number issued)' },
+              { value: 'REGISTERED', label: 'Registered (certificate issued)' },
+            ]}
+          />
+          <Input label="Copyright owner" value={ownership} onChange={(e) => setOwnership(e.target.value)} placeholder="e.g. the institution" />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
           <Input
             type="date"
-            label="Registration Date *"
+            label={registrationStatus === 'APPLIED' ? 'Application / Diary Date *' : 'Registration Date *'}
             value={registrationDate}
             onChange={(e) => setRegistrationDate(e.target.value)}
             required

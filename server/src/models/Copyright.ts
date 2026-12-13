@@ -1,5 +1,6 @@
 import { Schema, Document, Types } from 'mongoose';
 import { tenantModel } from '../tenancy/tenantModel.js';
+import { linkedPersonSchema, ILinkedPerson, InventorMix } from './linkedPerson.js';
 
 export const COPYRIGHT_VERIFICATION = {
   DRAFT: 'DRAFT',
@@ -14,6 +15,14 @@ export type CopyrightVerification = (typeof COPYRIGHT_VERIFICATION)[keyof typeof
 
 export interface ICopyrightDocument extends Document {
   _id: Types.ObjectId;
+  claimRole: 'AUTHOR' | 'SUPERVISOR';
+  /** Country + registration number, folded, for duplicate matching */
+  registrationKey?: string;
+  /** APPLIED: filed, not yet registered. REGISTERED: certificate issued. Separate from verification. */
+  registrationStatus: 'APPLIED' | 'REGISTERED';
+  ownership?: string;
+  contributorLinks: ILinkedPerson[];
+  contributorMix?: InventorMix;
   facultyId: Types.ObjectId;
   userId: Types.ObjectId;
   departmentId: Types.ObjectId;
@@ -35,6 +44,12 @@ export interface ICopyrightDocument extends Document {
 
 const copyrightSchema = new Schema<ICopyrightDocument>(
   {
+    claimRole: { type: String, enum: ['AUTHOR', 'SUPERVISOR'], default: 'AUTHOR' },
+    registrationKey: { type: String, index: true },
+    registrationStatus: { type: String, enum: ['APPLIED', 'REGISTERED'], default: 'REGISTERED' },
+    ownership: { type: String, trim: true, maxlength: 300 },
+    contributorLinks: { type: [linkedPersonSchema], default: [] },
+    contributorMix: { type: String, enum: ['FACULTY_ONLY', 'STUDENT_ONLY', 'FACULTY_STUDENT', 'EXTERNAL_ONLY'] },
     facultyId: {
       type: Schema.Types.ObjectId,
       ref: 'Faculty',

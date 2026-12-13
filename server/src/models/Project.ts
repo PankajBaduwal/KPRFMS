@@ -10,6 +10,55 @@ export const PROJECT_STATUS = FUNDING_STATUS;
 
 export type ProjectStatus = (typeof PROJECT_STATUS)[keyof typeof PROJECT_STATUS];
 
+/** Internal seed money from the institution, or an external sponsored project */
+export const GRANT_CATEGORIES = ['SPONSORED', 'SEED'] as const;
+export type GrantCategory = (typeof GRANT_CATEGORIES)[number];
+
+/** Grant-specific expenditure heads only: this is not institutional accounting */
+export const EXPENDITURE_HEADS = ['EQUIPMENT', 'CONSUMABLES', 'MANPOWER', 'TRAVEL', 'CONTINGENCY', 'OVERHEAD', 'OTHER'] as const;
+export type ExpenditureHead = (typeof EXPENDITURE_HEADS)[number];
+
+export const MILESTONE_KINDS = ['MILESTONE', 'PROGRESS_REPORT', 'FINAL_REPORT', 'UTILISATION_CERTIFICATE', 'EXPENDITURE_STATEMENT'] as const;
+export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
+
+export interface IGrantInstalment {
+  _id: Types.ObjectId;
+  label: string;
+  dueDate?: Date;
+  amount: number;
+  releasedOn?: Date;
+  releasedAmount?: number;
+  reference?: string;
+  evidenceUrl?: string;
+}
+
+export interface IGrantMilestone {
+  _id: Types.ObjectId;
+  kind: MilestoneKind;
+  title: string;
+  dueDate: Date;
+  completedOn?: Date;
+  evidenceUrl?: string;
+  note?: string;
+}
+
+export interface IGrantExpenditure {
+  _id: Types.ObjectId;
+  head: ExpenditureHead;
+  amount: number;
+  asOf: Date;
+  note?: string;
+  evidenceUrl?: string;
+}
+
+export interface IStudentTeamMember {
+  studentId: Types.ObjectId;
+  name: string;
+  registerNumber: string;
+  programCode?: string;
+  role?: string;
+}
+
 export const FUNDING_TYPES = {
   GOVERNMENT: 'Government',
   INDUSTRY: 'Industry',
@@ -36,9 +85,12 @@ export interface ICoInvestigator {
   role?: string;
 }
 
+export const PROJECT_DOCUMENT_TYPES = ['SANCTION_ORDER', 'APPROVAL_LETTER', 'PROPOSAL', 'PROGRESS_REPORT', 'INTERIM_REPORT', 'COMPLETION_REPORT', 'UTILIZATION_CERTIFICATE', 'EXPENDITURE_STATEMENT', 'OTHER'] as const;
+export type ProjectDocumentType = (typeof PROJECT_DOCUMENT_TYPES)[number];
+
 export interface IProjectDocument {
   title: string;
-  documentType: 'SANCTION_ORDER' | 'PROPOSAL' | 'UTILIZATION_CERTIFICATE' | 'PROGRESS_REPORT' | 'COMPLETION_REPORT' | 'OTHER';
+  documentType: ProjectDocumentType;
   fileUrl: string;
   fileName: string;
   uploadedAt: Date;
@@ -52,6 +104,13 @@ export interface IProjectDoc extends Document {
   piName: string;
   piEmployeeId?: string;
   coInvestigators: ICoInvestigator[];
+  grantCategory: GrantCategory;
+  studentTeam: IStudentTeamMember[];
+  instalments: IGrantInstalment[];
+  milestones: IGrantMilestone[];
+  expenditure: IGrantExpenditure[];
+  /** Sum of the grant-specific expenditure recorded */
+  utilisedAmount: number;
   fundingAgency: string;
   fundingType: FundingType;
   projectNumber?: string;
@@ -103,7 +162,7 @@ const projectDocumentSchema = new Schema<IProjectDocument>(
     title: { type: String, required: true, trim: true },
     documentType: {
       type: String,
-      enum: ['SANCTION_ORDER', 'PROPOSAL', 'UTILIZATION_CERTIFICATE', 'PROGRESS_REPORT', 'COMPLETION_REPORT', 'OTHER'],
+      enum: PROJECT_DOCUMENT_TYPES,
       default: 'OTHER',
     },
     fileUrl: { type: String, required: true },
@@ -152,6 +211,60 @@ const projectSchema = new Schema<IProjectDoc>(
       type: [coInvestigatorSchema],
       default: [],
     },
+    grantCategory: { type: String, enum: GRANT_CATEGORIES, default: 'SPONSORED', index: true },
+    studentTeam: {
+      type: [
+        {
+          _id: false,
+          studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
+          name: { type: String, required: true, trim: true },
+          registerNumber: { type: String, required: true, trim: true },
+          programCode: { type: String, trim: true },
+          role: { type: String, trim: true, maxlength: 100 },
+        },
+      ],
+      default: [],
+    },
+    instalments: {
+      type: [
+        {
+          label: { type: String, required: true, trim: true, maxlength: 100 },
+          dueDate: Date,
+          amount: { type: Number, required: true, min: 0 },
+          releasedOn: Date,
+          releasedAmount: { type: Number, min: 0 },
+          reference: { type: String, trim: true, maxlength: 100 },
+          evidenceUrl: { type: String, trim: true, maxlength: 500 },
+        },
+      ],
+      default: [],
+    },
+    milestones: {
+      type: [
+        {
+          kind: { type: String, enum: MILESTONE_KINDS, default: 'MILESTONE' },
+          title: { type: String, required: true, trim: true, maxlength: 200 },
+          dueDate: { type: Date, required: true },
+          completedOn: Date,
+          evidenceUrl: { type: String, trim: true, maxlength: 500 },
+          note: { type: String, trim: true, maxlength: 500 },
+        },
+      ],
+      default: [],
+    },
+    expenditure: {
+      type: [
+        {
+          head: { type: String, enum: EXPENDITURE_HEADS, required: true },
+          amount: { type: Number, required: true, min: 0 },
+          asOf: { type: Date, required: true },
+          note: { type: String, trim: true, maxlength: 300 },
+          evidenceUrl: { type: String, trim: true, maxlength: 500 },
+        },
+      ],
+      default: [],
+    },
+    utilisedAmount: { type: Number, default: 0, min: 0 },
     fundingAgency: {
       type: String,
       required: true,

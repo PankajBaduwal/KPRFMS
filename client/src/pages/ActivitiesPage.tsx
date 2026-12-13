@@ -30,6 +30,8 @@ import {
   ACTIVITY_TYPES,
   ACTIVITY_TYPE_LABELS,
   ACTIVITY_TYPE_SHORT_LABELS,
+  PARTICIPATION_ROLE_LABELS,
+  ACTIVITY_LEVEL_LABELS,
   ACTIVITY_STATUS,
   ACTIVITY_STATUS_LABELS,
   ACTIVITY_STATUS_BADGE_VARIANTS,
@@ -40,7 +42,7 @@ import { useOpenFromQuery } from '../hooks/useOpenFromQuery';
 type TabView = 'ALL' | ActivityType | 'TIMELINE';
 const TABS: string[] = ['ALL', ...Object.values(ACTIVITY_TYPES), 'TIMELINE'];
 // Types added with the dossier work; their tabs are drawn from one list
-const EXTRA_TABS = [ACTIVITY_TYPES.WEBINAR, ACTIVITY_TYPES.TRAINING, ACTIVITY_TYPES.TECHNICAL_EVENT];
+const EXTRA_TABS = [ACTIVITY_TYPES.WEBINAR, ACTIVITY_TYPES.TRAINING, ACTIVITY_TYPES.TECHNICAL_EVENT, ACTIVITY_TYPES.INVITED_TALK];
 
 export const ActivitiesPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -774,10 +776,12 @@ export const ActivitiesPage: React.FC = () => {
                       }`
                     : '-';
 
-                  const canEdit =
+                  // Entries added from a verified organised event change only through the event
+                  const fromEvent = item.source === 'EVENT';
+                  const canEdit = !fromEvent && (
                     (user?.role === ROLES.FACULTY &&
                       (item.status === 'DRAFT' || item.status === 'RETURNED_FOR_CORRECTION')) ||
-                    isHodOrHigher;
+                    isHodOrHigher);
 
                   const canSubmit =
                     user?.role === ROLES.FACULTY &&
@@ -788,7 +792,7 @@ export const ActivitiesPage: React.FC = () => {
                     (item.status === 'SUBMITTED' || item.status === 'UNDER_REVIEW');
 
                   const canDelete =
-                    (user?.role === ROLES.FACULTY &&
+                    (!fromEvent && user?.role === ROLES.FACULTY &&
                       (item.status === 'DRAFT' || item.status === 'RETURNED_FOR_CORRECTION')) ||
                     user?.role === ROLES.ADMIN;
 
@@ -832,6 +836,17 @@ export const ActivitiesPage: React.FC = () => {
                         <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                           {item.academicYear}
                         </div>
+                        {item.participationRole && (
+                          <div style={{ fontSize: '11px', marginTop: '2px', fontWeight: 600 }}>
+                            {(item.eventRoles?.length ? item.eventRoles : [item.participationRole]).map((r) => PARTICIPATION_ROLE_LABELS[r]).join(' · ')}
+                            {item.level ? <span style={{ fontWeight: 400, color: 'var(--color-text-secondary)' }}> · {ACTIVITY_LEVEL_LABELS[item.level]}</span> : null}
+                          </div>
+                        )}
+                        {fromEvent && (
+                          <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }} title="Added from a verified organised event; corrected through the event record">
+                            <i className="bi bi-link-45deg" aria-hidden="true" /> From organised event
+                          </div>
+                        )}
                       </td>
 
                       {/* Title */}

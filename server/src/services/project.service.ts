@@ -1,6 +1,7 @@
+import { grantTrackingService } from './grant-tracking.service.js';
 import { Types } from 'mongoose';
 import type { Request } from 'express';
-import { Project, IProjectDoc, PROJECT_STATUS } from '../models/Project.js';
+import { Project, IProjectDoc, PROJECT_STATUS, FUNDING_TYPES } from '../models/Project.js';
 import { Faculty } from '../models/Faculty.js';
 import { AuditLog, AUDIT_ACTIONS } from '../models/AuditLog.js';
 import { ROLES } from '../permissions/roles.js';
@@ -77,7 +78,9 @@ export class ProjectService {
       piEmployeeId: user.employeeId,
       coInvestigators: data.coInvestigators || [],
       fundingAgency: data.fundingAgency,
-      fundingType: data.fundingType,
+      grantCategory: data.grantCategory ?? 'SPONSORED',
+      // An internal seed grant is institutional funding by definition
+      fundingType: data.grantCategory === 'SEED' ? FUNDING_TYPES.INSTITUTIONAL : data.fundingType,
       projectNumber: data.projectNumber,
       grantNumber: data.grantNumber,
       sanctionNumber: data.sanctionNumber,
@@ -168,7 +171,9 @@ export class ProjectService {
     if (data.coInvestigators !== undefined)
       project.coInvestigators = data.coInvestigators as any;
     if (data.fundingAgency !== undefined) project.fundingAgency = data.fundingAgency;
+    if (data.grantCategory !== undefined) project.grantCategory = data.grantCategory;
     if (data.fundingType !== undefined) project.fundingType = data.fundingType;
+    if (project.grantCategory === 'SEED') project.fundingType = FUNDING_TYPES.INSTITUTIONAL;
     if (data.projectNumber !== undefined) project.projectNumber = data.projectNumber;
     if (data.grantNumber !== undefined) project.grantNumber = data.grantNumber;
     if (data.sanctionNumber !== undefined) project.sanctionNumber = data.sanctionNumber;
@@ -181,7 +186,8 @@ export class ProjectService {
       project.requestedAmount = data.requestedAmount;
     if (data.sanctionedAmount !== undefined)
       project.sanctionedAmount = data.sanctionedAmount;
-    if (data.receivedAmount !== undefined)
+    // Once instalments are tracked, the amount released is their total and not typed in
+    if (data.receivedAmount !== undefined && (project.instalments ?? []).length === 0)
       project.receivedAmount = data.receivedAmount;
     if (data.startDate !== undefined) project.startDate = data.startDate;
     if (data.endDate !== undefined) project.endDate = data.endDate;
@@ -293,7 +299,7 @@ export class ProjectService {
     if (data.scheme) project.scheme = data.scheme;
     if (data.requestedAmount !== undefined) project.requestedAmount = data.requestedAmount;
     if (data.sanctionedAmount !== undefined) project.sanctionedAmount = data.sanctionedAmount;
-    if (data.receivedAmount !== undefined) project.receivedAmount = data.receivedAmount;
+    if (data.receivedAmount !== undefined && (project.instalments ?? []).length === 0) project.receivedAmount = data.receivedAmount;
     if (data.expectedDecisionDate) project.expectedDecisionDate = data.expectedDecisionDate;
     if (data.utilizationStatus) project.utilizationStatus = data.utilizationStatus as any;
 
@@ -424,11 +430,13 @@ export class ProjectService {
     const projectUserId = (project.userId as any)?._id
       ? (project.userId as any)._id.toString()
       : project.userId?.toString();
+    // Co-investigators are stored by faculty profile, not by user account
+    const myFaculty = await Faculty.findOne({ userId: user.id }).select('_id').lean();
     const isOwner =
       projectUserId === user.id ||
-      (project.coInvestigators &&
-        project.coInvestigators.some(
-          (ci: any) => ci.facultyId?.toString() === user.id
+      (!!myFaculty &&
+        (project.coInvestigators ?? []).some(
+          (ci: any) => ci.facultyId?.toString() === myFaculty._id.toString()
         ));
     const isLeadership = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.DEAN].includes(
       user.role as any
@@ -860,6 +868,11 @@ export class ProjectService {
     const project = await Project.findById(projectId);
     if (!project) {
       throw AppError.notFound('Research project not found.');
+    }
+    // Only the investigators, the HOD of the department or leadership may attach documents
+    const access = await grantTrackingService.projectAccess(project, user);
+    if (!access.canEdit) {
+      throw AppError.forbidden('Only the investigators, the HOD or leadership can add documents to this project.');
     }
 
     project.documents.push({

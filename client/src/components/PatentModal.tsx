@@ -8,6 +8,8 @@ import { iprService } from '../services/ipr.service';
 import { useAcademicYears } from '../hooks/useAcademicYears';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import type { IPatent, PatentStatus } from '../types/ipr';
+import { facultyService } from '../services/faculty.service';
+import { LinkedPeopleEditor, newPersonRow, rowsFrom, rowsToLinks, type PersonRow } from './research/LinkedPeopleEditor';
 
 interface PatentModalProps {
   isOpen: boolean;
@@ -25,7 +27,11 @@ export const PatentModal: React.FC<PatentModalProps> = ({
   const [title, setTitle] = useState('');
   const [applicationNumber, setApplicationNumber] = useState('');
   const [patentNumber, setPatentNumber] = useState('');
-  const [inventors, setInventors] = useState('');
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [peopleTouched, setPeopleTouched] = useState(false);
+  const [supervised, setSupervised] = useState(false);
+  const [applicants, setApplicants] = useState('');
+  const [licenceStatus, setLicenceStatus] = useState<NonNullable<IPatent['licenceStatus']>>('NONE');
   const [filingDate, setFilingDate] = useState('');
   const [publicationDate, setPublicationDate] = useState('');
   const [grantDate, setGrantDate] = useState('');
@@ -43,7 +49,10 @@ export const PatentModal: React.FC<PatentModalProps> = ({
       setTitle(patent.title || '');
       setApplicationNumber(patent.applicationNumber || '');
       setPatentNumber(patent.patentNumber || '');
-      setInventors(patent.inventors?.join(', ') || '');
+      setPeople(rowsFrom(patent.inventorLinks, patent.inventors));
+      setSupervised(patent.claimRole === 'SUPERVISOR');
+      setApplicants(patent.applicants?.join(', ') || '');
+      setLicenceStatus(patent.licenceStatus || 'NONE');
       setFilingDate(patent.filingDate ? patent.filingDate.split('T')[0] : '');
       setPublicationDate(patent.publicationDate ? patent.publicationDate.split('T')[0] : '');
       setGrantDate(patent.grantDate ? patent.grantDate.split('T')[0] : '');
@@ -55,7 +64,18 @@ export const PatentModal: React.FC<PatentModalProps> = ({
       setTitle('');
       setApplicationNumber('');
       setPatentNumber('');
-      setInventors('');
+      setPeople([newPersonRow()]);
+      setSupervised(false);
+      setApplicants('');
+      setLicenceStatus('NONE');
+      // Start the list with the person recording it
+      facultyService
+        .getMyProfile()
+        .then((me) => {
+          const m = me as unknown as { _id?: string; name?: string; employeeId?: string };
+          if (m?._id) setPeople([newPersonRow({ kind: 'FACULTY', person: { id: m._id, name: m.name ?? 'Me', detail: m.employeeId } })]);
+        })
+        .catch(() => undefined);
       setFilingDate('');
       setPublicationDate('');
       setGrantDate('');
@@ -64,6 +84,7 @@ export const PatentModal: React.FC<PatentModalProps> = ({
       setAcademicYear('');
       setDocumentUrl('');
     }
+    setPeopleTouched(false);
     setError(null);
   }, [patent, isOpen]);
 
@@ -89,8 +110,15 @@ export const PatentModal: React.FC<PatentModalProps> = ({
   };
 
   const submit = useAsyncAction(async () => {
-    if (!title.trim() || !applicationNumber.trim() || !inventors.trim() || !filingDate) {
-      setError('Please provide title, application number, inventors, and filing date.');
+    if (!title.trim() || !applicationNumber.trim() || !filingDate) {
+      setError('Please provide title, application number and filing date.');
+      return;
+    }
+    // Older records keep their plain names until someone changes the inventor list
+    const sendLinks = !patent || peopleTouched || supervised !== (patent.claimRole === 'SUPERVISOR');
+    const linked = rowsToLinks(people, 'inventor');
+    if (sendLinks && 'error' in linked) {
+      setError(linked.error);
       return;
     }
 
@@ -101,10 +129,9 @@ export const PatentModal: React.FC<PatentModalProps> = ({
         title: title.trim(),
         applicationNumber: applicationNumber.trim(),
         patentNumber: patentNumber.trim() || undefined,
-        inventors: inventors
-          .split(',')
-          .map((i) => i.trim())
-          .filter(Boolean),
+        ...(sendLinks && 'links' in linked ? { inventorLinks: linked.links, claimRole: supervised ? 'SUPERVISOR' : 'AUTHOR' } : {}),
+        applicants: applicants.split(',').map((a) => a.trim()).filter(Boolean),
+        licenceStatus,
         filingDate,
         publicationDate: publicationDate || undefined,
         grantDate: grantDate || undefined,
@@ -115,9 +142,9 @@ export const PatentModal: React.FC<PatentModalProps> = ({
       };
 
       if (patent) {
-        await iprService.updatePatent(patent._id, payload);
+        await iprService.updatePatent(patent._id, payload as Partial<IPatent>);
       } else {
-        await iprService.createPatent(payload);
+        await iprService.createPatent(payload as Partial<IPatent>);
       }
 
       onSuccess();
@@ -164,7 +191,7 @@ export const PatentModal: React.FC<PatentModalProps> = ({
           required
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
           <Input
             label="Application Number *"
             value={applicationNumber}
@@ -192,15 +219,39 @@ export const PatentModal: React.FC<PatentModalProps> = ({
           />
         </div>
 
-        <Input
-          label="Inventors (comma-separated) *"
-          value={inventors}
-          onChange={(e) => setInventors(e.target.value)}
-          placeholder="e.g. Dr. A. Karthik, Dr. V. Seetha, R. Suresh"
-          required
+        <LinkedPeopleEditor
+          label="Inventors, in the order on the application"
+          word="inventor"
+          rows={people}
+          onChange={(rows) => {
+            setPeople(rows);
+            setPeopleTouched(true);
+          }}
+          supervised={supervised}
+          onSupervisedChange={setSupervised}
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
+          <Input
+            label="Applicants (comma-separated)"
+            value={applicants}
+            onChange={(e) => setApplicants(e.target.value)}
+            placeholder="e.g. the institution, a partner company"
+          />
+          <Select
+            label="Licensing"
+            value={licenceStatus}
+            onChange={(e) => setLicenceStatus(e.target.value as NonNullable<IPatent['licenceStatus']>)}
+            options={[
+              { value: 'NONE', label: 'Not licensed' },
+              { value: 'UNDER_NEGOTIATION', label: 'Under negotiation' },
+              { value: 'LICENSED', label: 'Licensed' },
+              { value: 'COMMERCIALISED', label: 'Commercialised' },
+            ]}
+          />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
           <Input
             type="date"
             label="Filing Date *"
@@ -222,7 +273,7 @@ export const PatentModal: React.FC<PatentModalProps> = ({
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
           <Select
             label="Jurisdiction *"
             value={jurisdiction}

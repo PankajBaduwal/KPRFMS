@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { countUniquePublications } from './research-report.service.js';
 import { verifiedFundedMatch } from './funding-lifecycle.js';
 import { AppError } from '../utils/AppError.js';
 import { Department } from '../models/Department.js';
@@ -354,14 +355,14 @@ export class PrincipalConsoleService {
 
     // 2. Publications
     const [totalPubs, verifiedPubs, scopusOrSciPubs, journalPubs, conferencePubs] = await Promise.all([
-      Publication.countDocuments(yearFilter),
-      Publication.countDocuments({ ...yearFilter, verificationStatus: 'VERIFIED' }),
-      Publication.countDocuments({
+      countUniquePublications(yearFilter),
+      countUniquePublications({ ...yearFilter, verificationStatus: 'VERIFIED' }),
+      countUniquePublications({
         ...yearFilter,
         indexing: { $in: ['SCOPUS', 'SCI', 'SCIE', 'WEB_OF_SCIENCE'] },
       }),
-      Publication.countDocuments({ ...yearFilter, publicationType: 'JOURNAL' }),
-      Publication.countDocuments({ ...yearFilter, publicationType: 'CONFERENCE' }),
+      countUniquePublications({ ...yearFilter, publicationType: 'JOURNAL' }),
+      countUniquePublications({ ...yearFilter, publicationType: 'CONFERENCE' }),
     ]);
 
     // 3. Research Output (Patents, Copyrights, Consultancy)
@@ -504,8 +505,8 @@ export class PrincipalConsoleService {
     const yearlyTrends = await Promise.all(
       validYears.map(async (yr) => {
         const [pubs, vPubs, prjs, acts] = await Promise.all([
-          Publication.countDocuments({ academicYear: yr }),
-          Publication.countDocuments({ academicYear: yr, verificationStatus: 'VERIFIED' }),
+          countUniquePublications({ academicYear: yr }),
+          countUniquePublications({ academicYear: yr, verificationStatus: 'VERIFIED' }),
           Project.find({ academicYear: yr, ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 } }).select('sanctionedAmount').lean(),
           AcademicActivity.countDocuments({
             academicYear: yr,
@@ -620,7 +621,7 @@ export class PrincipalConsoleService {
     for (const d of allDepartments) {
       const dId = d._id;
       const [dPubs, dPrjs, dActs, dPhd, dSp, dFac] = await Promise.all([
-        Publication.countDocuments({ departmentId: dId, verificationStatus: 'VERIFIED', ...yearFilter }),
+        countUniquePublications({ departmentId: dId, verificationStatus: 'VERIFIED', ...yearFilter }),
         Project.find({ departmentId: dId, ...verifiedFundedMatch(), sanctionedAmount: { $gt: 0 }, ...yearFilter }).select('sanctionedAmount').lean(),
         AcademicActivity.countDocuments({ departmentId: dId, activityType: { $in: ['FDP', 'STTP', 'WORKSHOP'] }, ...yearFilter }),
         PhdScholar.countDocuments({ departmentId: dId }),
@@ -670,7 +671,8 @@ export class PrincipalConsoleService {
     // 13. Leaderboards (Top Faculty across categories)
     // Publications Top Faculty
     const topPubAgg = await Publication.aggregate([
-      { $match: { verificationStatus: 'VERIFIED', ...yearFilter } },
+      // Supervised student papers are not the supervisor's own publications
+      { $match: { verificationStatus: 'VERIFIED', claimRole: { $ne: 'SUPERVISOR' }, ...yearFilter } },
       { $group: { _id: '$facultyId', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 6 },
@@ -1006,8 +1008,8 @@ export class PrincipalConsoleService {
 
         // Publications
         const [totalPubs, verifiedPubs] = await Promise.all([
-          Publication.countDocuments({ departmentId: deptId, ...ayFilter }),
-          Publication.countDocuments({ departmentId: deptId, verificationStatus: 'VERIFIED', ...ayFilter }),
+          countUniquePublications({ departmentId: deptId, ...ayFilter }),
+          countUniquePublications({ departmentId: deptId, verificationStatus: 'VERIFIED', ...ayFilter }),
         ]);
 
         // Funded Projects

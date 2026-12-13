@@ -35,6 +35,7 @@ import {
 import { fileUrl } from '../utils/fileUrl';
 import { useOpenFromQuery } from '../hooks/useOpenFromQuery';
 import '../styles/publications.css';
+import { SharedRecordModal } from '../components/research/SharedRecordModal';
 
 interface QuickFilterOption {
   key: string;
@@ -60,6 +61,7 @@ export const PublicationsPage: React.FC = () => {
   // View Mode: Table Ledger vs Scholarly Card Grid
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [inspectPub, setInspectPub] = useState<Publication | null>(null);
+  const [sharedClaimId, setSharedClaimId] = useState<string | null>(null);
   const [copiedDoi, setCopiedDoi] = useState<string | null>(null);
 
   // Active filter state
@@ -585,6 +587,18 @@ export const PublicationsPage: React.FC = () => {
               style={{ padding: '3px 7px' }}
             >
               <i className="bi bi-eye" />
+            </button>
+
+            {/* Shared record: authors, indexing databases, identifiers */}
+            <button
+              type="button"
+              className="pub-action-btn"
+              onClick={() => setSharedClaimId(pub._id)}
+              title="Authors & indexing"
+              aria-label="Authors and indexing"
+              style={{ padding: '3px 7px' }}
+            >
+              <i className="bi bi-people" />
             </button>
 
             {/* PDF link */}
@@ -1285,6 +1299,9 @@ export const PublicationsPage: React.FC = () => {
                           >
                             <i className="bi bi-info-circle" /> Details
                           </button>
+                          <button type="button" className="pub-action-btn" onClick={() => setSharedClaimId(pub._id)} title="Authors & indexing">
+                            <i className="bi bi-people" /> Authors
+                          </button>
                           {pub.pdfUrl && (
                             <a
                               href={fileUrl(pub.pdfUrl)}
@@ -1395,6 +1412,16 @@ export const PublicationsPage: React.FC = () => {
                     <i className="bi bi-box-arrow-up-right me-1" /> Open DOI Resolver
                   </a>
                 )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => {
+                    setSharedClaimId(inspectPub._id);
+                    setInspectPub(null);
+                  }}
+                >
+                  <i className="bi bi-people me-1" /> Authors & indexing
+                </button>
                 {inspectPub.pdfUrl && (
                   <a
                     href={fileUrl(inspectPub.pdfUrl)}
@@ -1506,7 +1533,21 @@ export const PublicationsPage: React.FC = () => {
         }}
         publication={editingPub}
         prefillDoi={prefillDoi}
-        onSuccess={() => {
+        onSuccess={(saved) => {
+          fetchPublications();
+          fetchAnalytics();
+          const sr = saved.sharedRecord;
+          if (sr?.linkedToExisting) addToast('A colleague already recorded this paper (same DOI). Your entry is linked to it, so the paper is counted once.', 'info');
+          else if (sr && sr.possibleDuplicates > 0) addToast('A paper with a very similar title is already recorded. A reviewer will check whether they are the same.', 'warning');
+          else if (sr && saved._id) addToast('Saved. Add co-authors and indexing databases from "Authors & indexing".', 'success');
+        }}
+      />
+
+      <SharedRecordModal
+        isOpen={Boolean(sharedClaimId)}
+        claimId={sharedClaimId ?? undefined}
+        onClose={() => setSharedClaimId(null)}
+        onSaved={() => {
           fetchPublications();
           fetchAnalytics();
         }}

@@ -260,6 +260,10 @@ export interface IFaculty extends Document {
   employeeId: string;
   name: string;
   designation: string;
+  /** Code of a FACULTY_CATEGORY master item (e.g. REGULAR, VISITING); set by the institution */
+  facultyCategory?: string;
+  /** Degree programmes this faculty member teaches or serves; at most one is primary */
+  programmeAffiliations: Array<{ programId: Types.ObjectId; isPrimary: boolean }>;
   profilePhoto?: string;
   verificationStatus: VerificationStatus;
   verificationNotes?: string;
@@ -376,6 +380,21 @@ const facultySchema = new Schema<IFaculty>(
       type: String,
       required: true,
       trim: true,
+    },
+    facultyCategory: {
+      type: String,
+      trim: true,
+      uppercase: true,
+    },
+    programmeAffiliations: {
+      type: [
+        {
+          _id: false,
+          programId: { type: Schema.Types.ObjectId, ref: 'Program', required: true },
+          isPrimary: { type: Boolean, default: false },
+        },
+      ],
+      default: [],
     },
     profilePhoto: {
       type: String,
