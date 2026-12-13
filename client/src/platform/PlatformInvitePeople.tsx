@@ -98,7 +98,7 @@ const SendInvitationsStep: React.FC<{ code: string; emails: string[]; onSent?: (
     return (
       <div className="pc-send-step is-done" role="status">
         <p>
-          <i className="bi bi-envelope-check" aria-hidden="true" /> Invitation sent to {result.sent.length} of {count}. Each email has a one-time password (valid 7 days) and a sign-in link.
+          <i className="bi bi-envelope-check" aria-hidden="true" /> Invitation sent to {result.sent.length} of {count}. Each email has a one-time password (valid 24 hours) and a sign-in link.
         </p>
         {result.failed.length > 0 && (
           <ul className="pc-small pc-error">

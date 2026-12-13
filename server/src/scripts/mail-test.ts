@@ -13,9 +13,21 @@ async function main() {
     process.exit(1);
   }
 
+  if (env.RESEND_API_KEY) {
+    console.log(`Sending through Resend from ${env.MAIL_FROM} ...`);
+    const r = await mailService.test(to);
+    if (!r.ok) {
+      console.error('✗', r.error);
+      console.error('  Check RESEND_API_KEY, and that the MAIL_FROM domain is verified in your Resend account.');
+      process.exit(1);
+    }
+    console.log(`✓ Resend accepted the test email to ${to}. Check that inbox (and its spam folder).`);
+    process.exit(0);
+  }
+
   if (!env.SMTP_HOST) {
-    console.log('SMTP_HOST is not set in server/.env, so emails are only written to', env.MAIL_OUTBOX_DIR + '/.');
-    console.log('Fill in SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS and MAIL_FROM, then run this again.');
+    console.log('Neither RESEND_API_KEY nor SMTP_HOST is set in server/.env, so emails are only written to', env.MAIL_OUTBOX_DIR + '/.');
+    console.log('Set RESEND_API_KEY and MAIL_FROM (or the SMTP_* settings), then run this again.');
     process.exit(1);
   }
 

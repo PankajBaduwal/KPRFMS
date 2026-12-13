@@ -243,9 +243,11 @@ export const platformOpsService = {
       detail: down.length ? `Unreachable: ${down.map((d) => d.code).join(', ')}` : `${probes.length} reachable${slow.length ? `; slow: ${slow.map((s) => s.code).join(', ')}` : ''}`,
     });
     checks.push(
-      env.SMTP_HOST
-        ? { key: 'email', label: 'Email delivery', state: 'healthy', detail: 'An SMTP server is configured (delivery itself is not tested here).' }
-        : { key: 'email', label: 'Email delivery', state: 'warning', detail: `No SMTP server configured: emails are written to the outbox folder (${env.MAIL_OUTBOX_DIR}) instead of being sent.` }
+      env.RESEND_API_KEY
+        ? { key: 'email', label: 'Email delivery', state: 'healthy', detail: 'Resend is configured (delivery itself is not tested here; use Send test email).' }
+        : env.SMTP_HOST
+          ? { key: 'email', label: 'Email delivery', state: 'healthy', detail: 'An SMTP server is configured (delivery itself is not tested here).' }
+          : { key: 'email', label: 'Email delivery', state: 'warning', detail: `No email service configured (RESEND_API_KEY or SMTP_HOST): emails are written to the outbox folder (${env.MAIL_OUTBOX_DIR}) instead of being sent.` }
     );
     const storageRoot = path.resolve(process.env.FILE_STORAGE_ROOT || process.cwd(), 'storage');
     try {

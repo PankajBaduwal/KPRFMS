@@ -242,7 +242,7 @@ export const PlatformNewInstitutionPage: React.FC = () => {
         {step === 2 && (
           <>
             <p className="pc-muted pc-small">
-              Each person receives an email to set their own password (single use, 7 days). Only the administrator is required; others can be added later.
+              Each person receives an email with a one-time password, valid 24 hours; they choose their own password when they first sign in. Only the administrator is required; others can be added later.
             </p>
             {form.accounts.map((a, idx) => (
               <fieldset key={idx} className="pc-person">

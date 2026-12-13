@@ -40,6 +40,33 @@ export function isSmtpConfigured(): boolean {
   return Boolean(env.SMTP_HOST);
 }
 
+/** How email leaves the server: Resend (API key set), an SMTP server, or the local outbox folder */
+export function mailTransport(): 'resend' | 'smtp' | 'outbox' {
+  return env.RESEND_API_KEY ? 'resend' : env.SMTP_HOST ? 'smtp' : 'outbox';
+}
+
+const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+
+/** Sends through Resend's HTTP API; throws with Resend's own reason (never the key) when refused */
+async function sendViaResend(m: { from: string; to: string; subject: string; html: string; text: string }): Promise<void> {
+  const res = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: m.from, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    let reason = `HTTP ${res.status}`;
+    try {
+      const body = (await res.json()) as { message?: string; name?: string };
+      if (body?.message) reason = `${reason}: ${body.message}`;
+    } catch {
+      /* no JSON body */
+    }
+    throw new Error(`Resend refused the email (${reason.slice(0, 250)})`);
+  }
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
@@ -142,11 +169,13 @@ export const mailService = {
     const from = fromFor(brand);
     try {
       const smtp = getTransporter();
-      if (smtp) {
+      if (env.RESEND_API_KEY) {
+        await sendViaResend({ from, to: msg.to, subject: msg.subject, html, text });
+      } else if (smtp) {
         await smtp.sendMail({ from, to: msg.to, subject: msg.subject, html, text });
       } else {
         const file = await writeToOutbox(msg, from, html, text);
-        if (env.NODE_ENV !== 'test') logger.info(`Email "${msg.subject}" to ${msg.to} written to ${file} (SMTP not configured)`);
+        if (env.NODE_ENV !== 'test') logger.info(`Email "${msg.subject}" to ${msg.to} written to ${file} (no email service configured)`);
       }
       return true;
     } catch (error) {
@@ -159,13 +188,23 @@ export const mailService = {
    * A one-off test message from the Super Admin console. Unlike send() it reports why delivery
    * failed (server unreachable, login refused), so SMTP settings can be checked before inviting people.
    */
-  async test(to: string): Promise<{ via: 'smtp' | 'outbox'; ok: boolean; error?: string }> {
+  async test(to: string): Promise<{ via: 'resend' | 'smtp' | 'outbox'; ok: boolean; error?: string }> {
     const smtp = getTransporter();
     const msg: MailMessage = {
       to,
       subject: 'FacultyCore test email',
       lines: ['This is a test message from the FacultyCore Super Admin console.', 'If you can read it, outgoing email is working.'],
     };
+    if (env.RESEND_API_KEY) {
+      try {
+        const brand = await brandForCurrentInstitution();
+        await sendViaResend({ from: env.MAIL_FROM, to, subject: msg.subject, html: renderHtml(msg, brand), text: renderText(msg, brand) });
+        return { via: 'resend', ok: true };
+      } catch (error) {
+        const raw = String((error as Error).message || 'unknown error');
+        return { via: 'resend', ok: false, error: raw.split(env.RESEND_API_KEY).join('***').slice(0, 300) };
+      }
+    }
     if (!smtp) {
       const brand = await brandForCurrentInstitution();
       await writeToOutbox(msg, env.MAIL_FROM, renderHtml(msg, brand), renderText(msg, brand));

@@ -24,6 +24,8 @@ import {
 import { ROLES, Role, ROLE_HIERARCHY } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { hashPassword, generateTemporaryPassword } from '../utils/password.js';
+import { sendWelcomeEmail } from './auth.service.js';
+import crypto from 'crypto';
 import { recordAudit } from '../audit/auditLogger.js';
 import {
   CreateUserInput,
@@ -211,7 +213,11 @@ export class AdminService {
     return user;
   }
 
-  async createUser(input: CreateUserInput, adminId: string, req?: Request) {
+  /**
+   * Creates an account with an unusable password. With `invite`, an active account is emailed its
+   * one-time password straight away; bulk import and institution setup send their own invitations.
+   */
+  async createUser(input: CreateUserInput, adminId: string, req?: Request, opts: { invite?: boolean } = {}) {
     const existing = await User.findOne({
       $or: [{ email: input.email.toLowerCase() }, { employeeId: input.employeeId.toUpperCase() }],
     });
@@ -222,9 +228,9 @@ export class AdminService {
       throw AppError.conflict('A user with this Employee ID already exists.');
     }
 
-    // Generate temporary password if not provided
-    const rawPassword = input.password || generateTemporaryPassword();
-    const passwordHash = await hashPassword(rawPassword);
+    // No password is chosen or shown here: the person is emailed a one-time password (24 hours)
+    // and must choose their own on first sign-in. Until then the account has an unusable password.
+    const passwordHash = await hashPassword(crypto.randomBytes(32).toString('base64url'));
 
     const user = await User.create({
       employeeId: input.employeeId.toUpperCase(),
@@ -255,9 +261,13 @@ export class AdminService {
       },
     });
 
+    // Active accounts are invited straight away; an inactive one is invited once activated
+    // (Invitations: send again). sendWelcomeEmail never throws; false means the email failed.
+    const invitationSent = opts.invite && user.status === USER_STATUS.ACTIVE ? await sendWelcomeEmail(user) : false;
+
     return {
       user: await User.findById(user._id).populate('departmentId', 'name code'),
-      generatedPassword: rawPassword,
+      invitationSent,
     };
   }
 

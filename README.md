@@ -75,7 +75,8 @@ cp client/.env.example client/.env
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Google Gemini for the AI assistant (empty key = AI features hidden). Defaults `gemini-flash-latest`, falling back to `gemini-flash-lite-latest` when busy |
 | `TWO_FACTOR_KEY` | Encrypts two-factor secrets (random, 32+ characters; required in production; keep stable) |
 | `FILE_ENCRYPTION_KEY` | Encrypts uploaded files at rest (optional; derived from `TWO_FACTOR_KEY` when unset; keep stable and backed up) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email. Without `SMTP_HOST`, every email is written to `server/mail-outbox/` as a JSON file instead (handy in development) |
+| `RESEND_API_KEY` | Outgoing email through [Resend](https://resend.com). When set it is used ahead of SMTP; `MAIL_FROM` must be on a domain verified in Resend |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing email through an SMTP server. With neither Resend nor `SMTP_HOST`, every email is written to `server/mail-outbox/` as a JSON file instead (handy in development) |
 | `PUBLIC_API_URL` | Public API address used in calendar-feed links (default `http://localhost:PORT/api`, or `CLIENT_URL/api` in production) |
 
 `client/.env` only needs `VITE_API_URL` (default `http://localhost:5055/api`).
@@ -323,7 +324,20 @@ Copy the `backups` volume off the host; see [docs/deployment/PRODUCTION.md](docs
 
 ## Email Setup
 
-Without SMTP settings nothing is sent: every email is saved as a JSON file in `server/mail-outbox/` (fine for development). To send real email, add these to `server/.env` (or `.env.production` for Docker) and restart the API:
+Without an email service nothing is sent: every email is saved as a JSON file in `server/mail-outbox/` (fine for development).
+
+### Resend (recommended)
+
+1. Create a Resend account and verify your sending domain (Resend shows the DNS records to add).
+2. Create an API key with "Sending access".
+3. In `server/.env` (or `.env.production` for Docker) set `RESEND_API_KEY=` to that key and `MAIL_FROM` to an address on the verified domain, e.g. `FacultyCore <no-reply@your-college.edu>`. Restart the API.
+4. Check it with `npm run mail:test -- your.name@your-college.edu`, or **Send test email** in the platform console's health page.
+
+When `RESEND_API_KEY` is set, Resend is used ahead of any SMTP settings. Keep the key out of git; `server/.env` is already ignored.
+
+### SMTP
+
+To use an SMTP server instead, add these and restart the API:
 
 | Provider | `SMTP_HOST` | `SMTP_PORT` / `SMTP_SECURE` | `SMTP_USER` / `SMTP_PASS` |
 |---|---|---|---|
@@ -337,7 +351,14 @@ Set `MAIL_FROM` to the sending address, e.g. `FacultyCore <no-reply@your-college
 npm run mail:test -- your.name@your-college.edu
 ```
 
-It logs in to the mail server, sends a test message and tells you exactly what is wrong if it fails. In production the API prints a warning at startup while `SMTP_HOST` is empty.
+It logs in to the mail server (or calls Resend), sends a test message and tells you exactly what is wrong if it fails. The API prints a warning at startup while neither `RESEND_API_KEY` nor `SMTP_HOST` is set.
+
+### Invitations and one-time passwords
+
+Every invitation emails a one-time password that works for **24 hours**. The person signs in with their email or employee ID and that password, and must choose their own password before they can do anything else. After 24 hours it is refused; a new invitation sends a new one-time password and cancels the old one.
+
+- **Platform admin:** invites people (administrators included) when setting up an institution or later, sends or resends invitations for any institution, and sees and revokes every invitation in the Invitations list.
+- **Institution administrator:** **Add user** emails the invitation straight away (no password is shown or typed), and pending accounts can be sent a new invitation from Admin → Users.
 
 ## Calendar Sync on the Hosted Server
 
@@ -379,7 +400,7 @@ How it is kept safe:
 | **Two-factor sign-in** | Profile menu → Account & Security | Authenticator-app codes (Google/Microsoft Authenticator, Authy) plus 10 one-time recovery codes. Recommended on the page for Admin/Principal/Dean. Admins can reset it for a user who lost their phone (Users list → shield icon) |
 | **Signed-in devices** | Account & Security | Lists every browser/phone signed in, with last activity; sign out one device or all others |
 | **Calendar sync** | Account & Security | Private iCal link with leave (approved + pending) and weekly timetable, for Google Calendar, Outlook or Apple Calendar. Google/Outlook need the server to be reachable from the internet (`PUBLIC_API_URL`) |
-| **Excel bulk import** | Admin → Users → Import from Excel | Download the template, upload, review per-row errors, then import. Each new account is emailed a "set your password" link (7 days) |
+| **Excel bulk import** | Admin → Users → Import from Excel | Download the template, upload, review per-row errors, then import. Each new account is emailed a one-time password (24 hours) |
 | **DOI / ORCID fill** | Publications → Add / Import from ORCID | Crossref fills title, venue, date, volume/pages, authors and citations from a DOI; ORCID lists a researcher's public works to add one by one. Google Scholar has no public API, so it is not supported |
 | **Install as an app** | Profile menu → Install App (Chrome/Edge/Android), or Share → Add to Home Screen (iPhone) | Production builds register a service worker; API data is never cached |
 

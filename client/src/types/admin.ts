@@ -217,7 +217,8 @@ export interface IAdminOverview {
 
 export interface ICreateUserResult {
   user: IAdminUser;
-  generatedPassword: string;
+  /** True when the invitation email (one-time password, valid 24 hours) was sent */
+  invitationSent: boolean;
 }
 
 export interface IResetPasswordResult {

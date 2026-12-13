@@ -599,13 +599,16 @@ export const AdminPage: React.FC = () => {
         await withReplaceConfirmation((confirm) => adminService.updateUser(editingUser._id, { ...userFormData, ...confirm }));
         showToast(`User ${userFormData.name} updated successfully.`);
       } else {
-        const result = await adminService.createUser(userFormData);
-        setCreatedPasswordNotice({
-          employeeId: result.user.employeeId,
-          email: result.user.email,
-          password: result.generatedPassword,
-        });
-        showToast(`User ${result.user.name} created successfully.`);
+        // No password is set here: the person is emailed a one-time password (valid 24 hours)
+        const { password: _unused, ...payload } = userFormData;
+        const result = await adminService.createUser(payload as typeof userFormData);
+        if (result.invitationSent) {
+          showToast(`${result.user.name} added. An invitation with a one-time password (valid 24 hours) was emailed to ${result.user.email}.`);
+        } else if (result.user.status === 'ACTIVE') {
+          setError(`${result.user.name} was added, but the invitation email could not be sent. Send it again from Invitations.`);
+        } else {
+          showToast(`${result.user.name} added as inactive. Activate the account, then send the invitation from Invitations.`);
+        }
       }
       setUserModalOpen(false);
       fetchUsers();
@@ -1359,15 +1362,10 @@ export const AdminPage: React.FC = () => {
             </div>
 
             {!editingUser && (
-              <div>
-                <label className="form-label font-semibold text-sm">Password (Leave blank to auto-generate)</label>
-                <input
-                  type="password"
-                  className="form-control form-control-sm"
-                  value={userFormData.password}
-                  onChange={(e) => setUserFormData({ ...userFormData, password: e.target.value })}
-                  placeholder="Auto-generated if empty"
-                />
+              <div className="alert alert-info py-2 px-3 mb-0" style={{ fontSize: '0.8125rem' }} role="note">
+                <i className="bi bi-envelope-check me-1" aria-hidden="true" />
+                An invitation with a one-time password is emailed to this address. It works for 24 hours, and the person
+                must choose their own password when they first sign in.
               </div>
             )}
 

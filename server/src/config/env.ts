@@ -45,7 +45,9 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-flash-latest'),
   // Used when the main model is overloaded or slow
   GEMINI_FALLBACK_MODEL: z.string().default('gemini-flash-lite-latest'),
-  // Outgoing email. Without SMTP_HOST, emails are written to MAIL_OUTBOX_DIR instead of being sent
+  // Outgoing email: through Resend when RESEND_API_KEY is set, else through SMTP_HOST, else written
+  // to MAIL_OUTBOX_DIR instead of being sent. MAIL_FROM must be on a domain verified in Resend
+  RESEND_API_KEY: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().default('587').transform(Number),
   SMTP_SECURE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
@@ -82,8 +84,8 @@ if (parsed.data.NODE_ENV === 'production') {
   } else if (tfKey === parsed.data.JWT_SECRET || tfKey === parsed.data.COOKIE_SECRET) {
     problems.push('TWO_FACTOR_KEY must be different from JWT_SECRET and COOKIE_SECRET.');
   }
-  if (!parsed.data.SMTP_HOST) {
-    console.warn('Warning: SMTP_HOST is not set, so emails (password reset, registration codes) are NOT sent — they are written to MAIL_OUTBOX_DIR.');
+  if (!parsed.data.SMTP_HOST && !parsed.data.RESEND_API_KEY) {
+    console.warn('Warning: neither RESEND_API_KEY nor SMTP_HOST is set, so emails (invitations, password reset, registration codes) are NOT sent — they are written to MAIL_OUTBOX_DIR.');
   }
   if (parsed.data.JWT_SECRET === parsed.data.COOKIE_SECRET) {
     problems.push('JWT_SECRET and COOKIE_SECRET must be different.');

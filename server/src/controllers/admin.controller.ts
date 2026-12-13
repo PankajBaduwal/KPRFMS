@@ -142,8 +142,8 @@ export class AdminController {
     try {
       adminService.validateAdminAccess(req.user!.role);
       const input = createUserSchema.parse(req.body);
-      const result = await adminService.createUser(input, req.user!.id, req);
-      sendCreated(res, result, 'User created successfully.');
+      const result = await adminService.createUser(input, req.user!.id, req, { invite: true });
+      sendCreated(res, result, result.invitationSent ? `User created. An invitation with a one-time password was emailed to ${result.user?.email}.` : 'User created, but the invitation email could not be sent. Send it again from Invitations.');
     } catch (err) {
       next(err);
     }
