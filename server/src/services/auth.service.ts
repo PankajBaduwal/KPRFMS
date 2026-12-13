@@ -52,7 +52,8 @@ const timingSafeMiss = async (password: string) => {
 };
 const LOCK_TIME_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_LINK_TTL_MS = 30 * 60 * 1000;
-const WELCOME_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** An emailed one-time password works for 24 hours; after that the person needs a new invitation */
+export const ONE_TIME_PASSWORD_TTL_MS = 24 * 60 * 60 * 1000;
 const ROLE_LABELS: Record<string, string> = { FACULTY: 'Faculty', HOD: 'Head of Department', DEAN: 'Dean', PRINCIPAL: 'Principal', ADMIN: 'Institution Administrator' };
 const VERIFICATION_CODE_TTL_MS = 15 * 60 * 1000;
 const MAX_VERIFICATION_ATTEMPTS = 5;
@@ -77,7 +78,7 @@ function sessionUserView(user: LoginUser) {
 
 /**
  * Creates a one-time "set your password" link for a user and returns its URL.
- * Used by Forgot Password (30 min) and by bulk-imported accounts (7 days).
+ * Used by Forgot Password (30 min).
  */
 export async function createPasswordLink(userId: string, ttlMs = RESET_LINK_TTL_MS): Promise<string> {
   const token = randomToken();
@@ -92,7 +93,7 @@ export async function createPasswordLink(userId: string, ttlMs = RESET_LINK_TTL_
 export async function sendWelcomeEmail(user: { _id: unknown; name: string; email: string; employeeId: string }, opts: { reminder?: boolean } = {}) {
   // A fresh one-time password each time: any earlier one (and any old set-password link) stops working
   const oneTimePassword = generateOneTimePassword();
-  const expiresAt = new Date(Date.now() + WELCOME_LINK_TTL_MS);
+  const expiresAt = new Date(Date.now() + ONE_TIME_PASSWORD_TTL_MS);
   const account = await User.findByIdAndUpdate(
     String(user._id),
     {
@@ -104,20 +105,26 @@ export async function sendWelcomeEmail(user: { _id: unknown; name: string; email
     .select('role')
     .lean();
   const roleLabel = account?.role ? ROLE_LABELS[account.role] ?? account.role : 'a member of staff';
-  const until = expiresAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  const profile = await getInstitutionProfile();
+  let until: string;
+  try {
+    until = expiresAt.toLocaleString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: profile.timezone || 'Asia/Kolkata', timeZoneName: 'short' });
+  } catch {
+    until = expiresAt.toUTCString();
+  }
   return mailService.send({
     to: user.email,
     subject: opts.reminder ? `Reminder: your ${PRODUCT_NAME} account is waiting` : `Your ${PRODUCT_NAME} account is ready`,
     lines: [
       `Dear ${user.name},`,
       ...(opts.reminder ? ['You have not signed in yet, so here is a new one-time password. The earlier one no longer works.'] : []),
-      `${(await getInstitutionProfile()).name} has created an account for you on ${PRODUCT_NAME} as ${roleLabel}.`,
+      `${profile.name} has created an account for you on ${PRODUCT_NAME} as ${roleLabel}.`,
       `Sign in with your email (${user.email}) or employee ID (${user.employeeId}) and this one-time password:`,
     ],
     code: oneTimePassword,
     action: { label: 'Sign in', url: clientUrl('/login') },
     footnote: [
-      `The one-time password works until ${until}. Right after you sign in you will be asked to choose your own password.`,
+      `The one-time password works for 24 hours, until ${until}. Right after you sign in you will be asked to choose your own password. After that time, ask for a new invitation.`,
       'Do not share this email. If you were not expecting it, you can ignore it.',
     ],
   });

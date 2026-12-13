@@ -1150,7 +1150,9 @@ const TestEmailCard: React.FC = () => {
         </button>
       </form>
       {send.isError && <p className="pc-error" role="alert">{formatErrorMessage(send.error, 'The test email could not be sent.')}</p>}
-      {r && r.via === 'outbox' && <p className="pc-note pc-small" role="status">SMTP is not configured, so the test was written to the outbox folder instead of being delivered.</p>}
+      {r && r.via === 'outbox' && <p className="pc-note pc-small" role="status">No email service is configured (RESEND_API_KEY or SMTP), so the test was written to the outbox folder instead of being delivered.</p>}
+      {r && r.via === 'resend' && r.ok && <p className="pc-ok" role="status">Sent through Resend. Check the inbox (and spam folder) of {to}.</p>}
+      {r && r.via === 'resend' && !r.ok && <p className="pc-error" role="alert">Resend refused it: {r.error}</p>}
       {r && r.via === 'smtp' && r.ok && <p className="pc-ok" role="status">Sent through your SMTP server. Check the inbox (and spam folder) of {to}.</p>}
       {r && r.via === 'smtp' && !r.ok && <p className="pc-error" role="alert">The SMTP server refused it: {r.error}</p>}
     </section>

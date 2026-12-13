@@ -11,11 +11,14 @@ const MAX_PER_RUN = 200;
 
 /**
  * Invitation reminders: a new one-time password for active accounts in this institution that have
- * never signed in. Each email goes to that person only.
+ * not chosen their own password yet (never signed in, or signed in only with a one-time password).
+ * Each email goes to that person only.
  */
+const AWAITING = { status: USER_STATUS.ACTIVE, $or: [{ lastLogin: { $exists: false } }, { lastLogin: null }, { mustChangePassword: true }] };
+
 export const invitationService = {
   async pending() {
-    const users = await User.find({ status: USER_STATUS.ACTIVE, lastLogin: { $exists: false } })
+    const users = await User.find(AWAITING)
       .select('name email employeeId role departmentId invitedAt createdAt')
       .sort({ createdAt: 1 })
       .limit(1000)
@@ -24,7 +27,7 @@ export const invitationService = {
   },
 
   async remind(userIds: string[] | undefined, adminId: string, req?: Request) {
-    const filter: Record<string, unknown> = { status: USER_STATUS.ACTIVE, lastLogin: { $exists: false } };
+    const filter: Record<string, unknown> = { ...AWAITING };
     // Never the administrator sending the reminders: a reminder replaces the password with a one-time one
     const self = Types.ObjectId.isValid(adminId) ? new Types.ObjectId(adminId) : undefined;
     filter._id = {

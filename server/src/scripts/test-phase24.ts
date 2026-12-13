@@ -125,7 +125,8 @@ async function runPhase24Tests() {
       adminId
     );
     assert(!!created.user, `Test user created (${created.user.employeeId})`);
-    assert(!!created.generatedPassword, `Secure auto-generated password returned (${created.generatedPassword.length} chars)`);
+    assert(!('generatedPassword' in created), 'No password is returned: the person is emailed a one-time password');
+    assert(typeof created.invitationSent === 'boolean', `Invitation emailed (${created.invitationSent})`);
 
     const fetchedUser = await adminService.getUserById(created.user._id.toString());
     assert(fetchedUser.email === testEmail, 'User retrieved by ID correctly');

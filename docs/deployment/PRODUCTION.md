@@ -42,7 +42,8 @@ Set these in `.env.production` (never commit it; `.env.production.example` is th
 | `PUBLIC_API_URL` | no | Public API base for calendar-feed links (default `<CLIENT_URL>/api` behind nginx) |
 | `TRUST_PROXY` | set by compose | `1` behind one proxy hop: correct client IPs, rate limits and Secure cookies |
 | `JWT_EXPIRES_IN` | no | Idle session lifetime (default 12h); institutions can set a shorter idle timeout in Settings |
-| `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` `SMTP_USER` `SMTP_PASS` | yes in production | Outgoing email. Without `SMTP_HOST` mail is only written to the outbox folder |
+| `RESEND_API_KEY` | yes in production (or SMTP) | Outgoing email through Resend; used ahead of SMTP when set. `MAIL_FROM` must be on a domain verified in Resend |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` `SMTP_USER` `SMTP_PASS` | yes in production (or Resend) | Outgoing email through SMTP. With neither Resend nor `SMTP_HOST`, mail is only written to the outbox folder |
 | `MAIL_FROM` | yes | Sender address; each email shows "<Institution> via FacultyCore" as the display name |
 | `GEMINI_API_KEY` | no | Empty = AI features off. `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` select models |
 | `BACKUP_DIR`, `BACKUP_KEEP` | no | Backup folder (compose: `/app/backups` volume) and how many to keep per institution |
