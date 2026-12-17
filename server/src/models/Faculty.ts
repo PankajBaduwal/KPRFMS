@@ -2,6 +2,7 @@ import { Schema, Document, Types } from 'mongoose';
 import './Department.js';
 import './User.js';
 import { tenantModel } from '../tenancy/tenantModel.js';
+import { EMPLOYMENT_STATUSES, type EmploymentStatus } from './ServiceRecord.js';
 
 export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
 
@@ -289,9 +290,18 @@ export interface IFaculty extends Document {
   employment: {
     joiningDate: Date;
     cadre: string;
-    employmentType: 'REGULAR' | 'CONTRACT' | 'ADJUNCT';
+    employmentType: 'REGULAR' | 'CONTRACT' | 'ADJUNCT' | 'VISITING' | 'PART_TIME' | 'OTHER';
     probationStatus: 'ON_PROBATION' | 'CONFIRMED';
     biometricId?: string;
+    /** Below: kept by approved service records (ServiceRecord); empty when none have been recorded */
+    status?: EmploymentStatus;
+    contractStart?: Date;
+    contractEnd?: Date;
+    probationEnd?: Date;
+    workLocation?: string;
+    reportingOfficerId?: Types.ObjectId;
+    /** True once an approved service record exists: these fields then change only through service records */
+    serviceManaged?: boolean;
   };
 
   // Profile Sections (3 to 34)
@@ -435,9 +445,16 @@ const facultySchema = new Schema<IFaculty>(
     employment: {
       joiningDate: { type: Date, default: Date.now },
       cadre: { type: String, default: 'Assistant Professor' },
-      employmentType: { type: String, enum: ['REGULAR', 'CONTRACT', 'ADJUNCT'], default: 'REGULAR' },
+      employmentType: { type: String, enum: ['REGULAR', 'CONTRACT', 'ADJUNCT', 'VISITING', 'PART_TIME', 'OTHER'], default: 'REGULAR' },
       probationStatus: { type: String, enum: ['ON_PROBATION', 'CONFIRMED'], default: 'CONFIRMED' },
       biometricId: { type: String, trim: true },
+      status: { type: String, enum: EMPLOYMENT_STATUSES, index: true },
+      contractStart: Date,
+      contractEnd: Date,
+      probationEnd: Date,
+      workLocation: { type: String, trim: true },
+      reportingOfficerId: { type: Schema.Types.ObjectId, ref: 'User' },
+      serviceManaged: Boolean,
     },
 
     qualifications: [

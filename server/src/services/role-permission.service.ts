@@ -21,6 +21,9 @@ export const PERMISSIONS = [
   { key: 'VERIFY_EVENTS', group: 'Verification', label: 'Verify events attended and organised', options: LEADS, defaults: LEADS, fixed: [PRINCIPAL] },
   { key: 'VERIFY_DOSSIER', group: 'Verification', label: 'Verify courses, achievements, committees, qualifications and experience', options: [PRINCIPAL, DEAN, HOD], defaults: [PRINCIPAL, DEAN, HOD], fixed: [PRINCIPAL] },
   { key: 'VERIFY_CUSTOM_ACTIVITIES', group: 'Verification', label: 'Verify entries in the institution\'s own activity forms', options: [PRINCIPAL, DEAN, HOD], defaults: [PRINCIPAL, DEAN, HOD], fixed: [PRINCIPAL] },
+  { key: 'VERIFY_CONTRIBUTIONS', group: 'Verification', label: 'Verify institutional contributions', options: LEADS, defaults: LEADS, fixed: [PRINCIPAL] },
+  { key: 'MANAGE_SERVICE_RECORDS', group: 'Service records', label: 'Record appointments, joining, promotions and other service orders (an HOD for their own department)', options: LEADS, defaults: [ADMIN, PRINCIPAL], fixed: [ADMIN, PRINCIPAL] },
+  { key: 'MANAGE_UNITS', group: 'Service records', label: 'Maintain laboratories and centres (an HOD for their own department)', options: LEADS, defaults: LEADS, fixed: [PRINCIPAL] },
   { key: 'VERIFY_STUDENT_WORK', group: 'Verification', label: 'Verify student projects', options: LEADS, defaults: LEADS, fixed: [PRINCIPAL] },
   { key: 'MANAGE_TARGETS', group: 'Reporting', label: 'Set department and institution targets', options: LEADS, defaults: LEADS, fixed: [PRINCIPAL] },
   { key: 'REPORTS_ALL_DEPARTMENTS', group: 'Reporting', label: 'See reports for every department', options: LEADS, defaults: [ADMIN, PRINCIPAL, DEAN], fixed: [PRINCIPAL] },
@@ -48,6 +51,7 @@ export const VERIFY_PERMISSION_FOR: Record<string, PermissionKey> = {
   EXPERIENCE: 'VERIFY_DOSSIER',
   STUDENT_PROJECT: 'VERIFY_STUDENT_WORK',
   CUSTOM_ACTIVITY: 'VERIFY_CUSTOM_ACTIVITIES',
+  CONTRIBUTION: 'VERIFY_CONTRIBUTIONS',
 };
 
 const def = (k: PermissionKey) => PERMISSIONS.find((p) => p.key === k)!;

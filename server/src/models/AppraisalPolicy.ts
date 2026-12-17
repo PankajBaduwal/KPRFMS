@@ -33,6 +33,8 @@ export const METRICS = [
   'STUDENT_FEEDBACK',
   /** Entries in activity forms the institution designed itself */
   'CUSTOM_ACTIVITIES',
+  /** Institutional contributions; work that is part of a scored committee record is not scored again */
+  'CONTRIBUTIONS',
 ] as const;
 /** Measures each metric can be counted by */
 export const METRIC_MEASURES: Record<Metric, Measure[]> = {
@@ -52,6 +54,7 @@ export const METRIC_MEASURES: Record<Metric, Measure[]> = {
   PROTOTYPES: ['COUNT'],
   STUDENT_FEEDBACK: ['VALUE'],
   CUSTOM_ACTIVITIES: ['COUNT', 'AMOUNT', 'HOURS'],
+  CONTRIBUTIONS: ['COUNT'],
 };
 export type Metric = (typeof METRICS)[number];
 /** COUNT: how many records; AMOUNT: rupees; HOURS: contact hours; VALUE: one figure (citations, feedback %) */
@@ -87,6 +90,8 @@ export interface IRuleFilter {
   prototypeStages?: string[];
   /** Custom activities: which of the institution's activity forms count */
   activityForms?: string[];
+  contributionCategories?: string[];
+  contributionRoles?: string[];
 }
 
 export interface IScoring {

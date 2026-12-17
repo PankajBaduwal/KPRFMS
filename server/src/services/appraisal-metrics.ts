@@ -20,6 +20,7 @@ import { Project } from '../models/Project.js';
 import { Consultancy } from '../models/Consultancy.js';
 import { AcademicActivity } from '../models/AcademicActivity.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
+import { InstitutionalContribution } from '../models/InstitutionalContribution.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { PhdScholar } from '../models/PhdScholar.js';
@@ -436,6 +437,36 @@ const LOADERS: Record<Metric, Loader> = {
         attrs: { activityForm: id(r.formId) },
       };
     });
+  },
+
+  /** One record per person on it. The key is shared, so a department figure counts the work once */
+  async CONTRIBUTIONS(ctx) {
+    const rows = await InstitutionalContribution.find(
+      q({ $or: [{ facultyId: inIds(ctx) }, { 'participants.facultyId': inIds(ctx) }], academicYear: inYears(ctx), status: { $in: [...COUNTED, 'APPROVED'] } })
+    )
+      .select('facultyId academicYear title category role participants startDate status committeeId')
+      .lean();
+    const wanted = new Set(ctx.facultyIds.map(id));
+    return rows.flatMap((r) =>
+      [{ facultyId: r.facultyId, role: r.role }, ...r.participants]
+        .filter((p) => wanted.has(id(p.facultyId)))
+        .map((p) => ({
+          facultyId: id(p.facultyId),
+          academicYear: r.academicYear,
+          key: `CONTRIBUTION:${id(r._id)}`,
+          // The committee record is the owner's; a colleague on the same work has no committee record here
+          partOf: r.committeeId && id(p.facultyId) === id(r.facultyId) ? `COMMITTEE:${id(r.committeeId)}` : undefined,
+          evidence: [],
+          type: 'CONTRIBUTION',
+          id: id(r._id),
+          title: r.title,
+          date: r.startDate,
+          verified: r.status === 'VERIFIED',
+          status: r.status,
+          role: p.role,
+          attrs: { contributionCategory: r.category, contributionRole: p.role },
+        }))
+    );
   },
 
   async STUDENT_FEEDBACK(ctx, spec) {

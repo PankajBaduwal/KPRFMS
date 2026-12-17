@@ -26,7 +26,8 @@ export type Metric =
   | 'STUDENT_PROJECTS'
   | 'PROTOTYPES'
   | 'STUDENT_FEEDBACK'
-  | 'CUSTOM_ACTIVITIES';
+  | 'CUSTOM_ACTIVITIES'
+  | 'CONTRIBUTIONS';
 export type Measure = 'COUNT' | 'AMOUNT' | 'HOURS' | 'VALUE';
 export type ScoringMode = 'FIXED' | 'PROPORTIONAL' | 'INCREMENTAL' | 'SLAB';
 export type PolicyStatus = 'DRAFT' | 'RECOMMENDED' | 'APPROVED' | 'SUPERSEDED';
@@ -48,6 +49,7 @@ export const METRIC_LABELS: Record<Metric, string> = {
   PROTOTYPES: 'Prototypes',
   STUDENT_FEEDBACK: 'Student feedback',
   CUSTOM_ACTIVITIES: 'Other activities (institution forms)',
+  CONTRIBUTIONS: 'Institutional contributions',
 };
 export const MEASURE_LABELS: Record<Measure, string> = { COUNT: 'Number of records', AMOUNT: 'Amount (₹)', HOURS: 'Hours', VALUE: 'The figure itself' };
 export const MODE_LABELS: Record<ScoringMode, string> = {
@@ -82,6 +84,8 @@ export const FILTER_LABELS: Record<string, string> = {
   partnerCountries: 'Partner countries',
   partnerIds: 'Partner institutions',
   activityForms: 'Activity forms',
+  contributionCategories: 'Kinds of contribution',
+  contributionRoles: 'Roles in the contribution',
 };
 
 /** Filters with many values, drawn in a scrolling box */

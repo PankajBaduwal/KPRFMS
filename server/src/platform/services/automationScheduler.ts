@@ -7,6 +7,8 @@ import { governanceService } from '../../services/governance.service.js';
 import { integrationService } from '../../services/integration.service.js';
 import { reportScheduleService } from '../../services/report-schedule.service.js';
 import { ReportSchedule } from '../../models/Governance.js';
+import { serviceRecordService } from '../../services/service-record.service.js';
+import { erpSyncService } from '../../services/erp-sync.service.js';
 import { logger } from '../../utils/logger.js';
 
 /**
@@ -70,6 +72,14 @@ export async function runInstitutionAutomation(now = new Date(), hours = automat
       }
     }
   }
+  // Approved orders dated in the future take effect on their day
+  const orders = await serviceRecordService.applyDue(now).catch((e) => ({ applied: 0, failed: [e instanceof Error ? e.message : String(e)] }));
+  if (orders.applied || orders.failed.length) {
+    await mark('orders', now, `${orders.applied} took effect`, orders.failed.join('; ') || undefined);
+    done.push(`service orders: ${orders.applied} took effect${orders.failed.length ? `, ${orders.failed.length} failed` : ''}`);
+  }
+  // Each ERP or HRMS connection keeps its own interval
+  done.push(...(await erpSyncService.runDue(now).catch((e) => [`ERP sync failed: ${e instanceof Error ? e.message : String(e)}`])));
   if (await due('sync', hours, now)) {
     const out = await integrationService.runDueSyncs(now).catch((e) => [`failed: ${e instanceof Error ? e.message : String(e)}`]);
     if (out.length) {

@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import {
   Delegation,
   DELEGABLE_RECORD_TYPES,
+  DEFAULT_DELEGATED_TYPES,
   DELEGATION_CAPABILITIES,
   type DelegationCapability,
   DELEGATION_STATUS,
@@ -23,6 +24,7 @@ import { Prototype } from '../models/Prototype.js';
 import { OrganisedEvent } from '../models/OrganisedEvent.js';
 import { StudentFeedback } from '../models/StudentFeedback.js';
 import { StudentProject } from '../models/StudentProject.js';
+import { InstitutionalContribution } from '../models/InstitutionalContribution.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
@@ -49,6 +51,7 @@ const RECORD_MODELS: Record<DelegableRecordType, { findById: (id: unknown) => an
   PROTOTYPE: Prototype,
   ORGANISED_EVENT: OrganisedEvent,
   STUDENT_FEEDBACK: StudentFeedback,
+  CONTRIBUTION: InstitutionalContribution,
 };
 
 export const isDelegableRecordType = (t: string): t is DelegableRecordType =>
@@ -76,7 +79,7 @@ function effectiveFilter(userId: string, now = new Date()) {
 
 function covers(d: Pick<IDelegation, 'departmentIds' | 'recordTypes'>, deptId: string, recordType?: string) {
   const deptOk = d.departmentIds.some((x) => x.toString() === deptId);
-  const typeOk = !recordType || d.recordTypes.length === 0 || (d.recordTypes as string[]).includes(recordType);
+  const typeOk = !recordType || (d.recordTypes.length === 0 && (DEFAULT_DELEGATED_TYPES as string[]).includes(recordType)) || (d.recordTypes as string[]).includes(recordType);
   return deptOk && typeOk;
 }
 
@@ -125,7 +128,7 @@ export const delegationService = {
       for (const dep of d.departmentIds as unknown as Array<{ _id: Types.ObjectId; name: string; code: string }>) {
         departments.set(dep._id.toString(), { _id: dep._id.toString(), name: dep.name, code: dep.code });
       }
-      (d.recordTypes.length ? d.recordTypes : DELEGABLE_RECORD_TYPES).forEach((t) => recordTypes.add(t));
+      (d.recordTypes.length ? d.recordTypes : DEFAULT_DELEGATED_TYPES).forEach((t) => recordTypes.add(t));
     }
     const coordinatorDepartments = await this.coordinatorDepartments(userId);
     return { delegations: rows, departments: [...departments.values()], recordTypes: [...recordTypes], coordinatorDepartments };
@@ -274,7 +277,7 @@ export const delegationService = {
     const types = new Set<DelegableRecordType>();
     for (const d of rows) {
       if (!d.departmentIds.some((x) => x.toString() === deptId)) continue;
-      (d.recordTypes.length ? d.recordTypes : DELEGABLE_RECORD_TYPES).forEach((t) => types.add(t as DelegableRecordType));
+      (d.recordTypes.length ? d.recordTypes : DEFAULT_DELEGATED_TYPES).forEach((t) => types.add(t as DelegableRecordType));
     }
     return [...types];
   },

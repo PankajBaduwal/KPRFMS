@@ -2,7 +2,7 @@ import { Schema, type Types } from 'mongoose';
 import { tenantModel } from '../tenancy/tenantModel.js';
 
 /** What an ERP or HRMS key may do; each key gets only the jobs it needs */
-export const API_KEY_SCOPES = ['STAFF', 'WORKLOAD', 'FEEDBACK', 'RECORDS'] as const;
+export const API_KEY_SCOPES = ['STAFF', 'WORKLOAD', 'FEEDBACK', 'RECORDS', 'PAYROLL'] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
 export interface IApiKey {

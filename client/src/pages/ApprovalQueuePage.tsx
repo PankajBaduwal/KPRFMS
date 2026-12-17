@@ -36,6 +36,7 @@ const RECORD_TYPE_OPTIONS: Array<[string, string]> = [
   ['QUALIFICATION', 'Qualifications'],
   ['EXPERIENCE', 'Experience'],
   ['CUSTOM_ACTIVITY', 'Other Activities (institution forms)'],
+  ['CONTRIBUTION', 'Institutional Contributions'],
 ];
 
 export const ApprovalQueuePage: React.FC = () => {
@@ -245,6 +246,8 @@ export const ApprovalQueuePage: React.FC = () => {
         return { bg: '#f0f9ff', text: '#075985', icon: 'bi-mortarboard', label: 'Qualification' };
       case 'EXPERIENCE':
         return { bg: '#f8fafc', text: '#334155', icon: 'bi-briefcase', label: 'Experience' };
+      case 'CONTRIBUTION':
+        return { bg: '#eef2ff', text: '#3730a3', icon: 'bi-building-check', label: 'Contribution' };
       default:
         return { bg: '#f1f5f9', text: '#334155', icon: 'bi-file-text', label: type };
     }

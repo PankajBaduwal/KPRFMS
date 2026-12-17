@@ -24,6 +24,7 @@ const LABEL: Record<string, string> = {
   EXPERIENCE: 'experience record',
   PROTOTYPE: 'prototype',
   ORGANISED_EVENT: 'organised event',
+  CONTRIBUTION: 'institutional contribution',
 };
 
 /** Who reviews a submission: the HOD of the department, or the Dean when the owner is the HOD. */

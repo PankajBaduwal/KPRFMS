@@ -12,6 +12,7 @@ import { Project } from '../models/Project.js';
 import { Consultancy } from '../models/Consultancy.js';
 import { AcademicActivity } from '../models/AcademicActivity.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
+import { InstitutionalContribution } from '../models/InstitutionalContribution.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { PhdScholar } from '../models/PhdScholar.js';
@@ -50,6 +51,8 @@ export const PERIOD_SOURCES: Source[] = [
   { type: 'CONSULTANCY', label: 'Consultancy assignments', model: Consultancy, dateField: 'startDate', facultyFields: ['facultyId'], extra: { verificationStatus: { $in: COUNTED } }, select: 'projectTitle verificationStatus receivedAmount', title: (r) => r.projectTitle, key: (r) => `CN:${r._id}`, verified: verifiedBy('verificationStatus'), status: by('verificationStatus'), amount: (r) => r.receivedAmount },
   { type: 'ACTIVITY', label: 'Conferences, workshops, FDPs and talks', model: AcademicActivity, dateField: 'startDate', facultyFields: ['facultyId'], extra: { status: { $in: COUNTED } }, select: 'title eventId status participationRole', title: (r) => r.title, key: (r) => (r.eventId ? `E:${r.eventId}` : `A:${r._id}`), verified: verifiedBy('status'), status: by('status') },
   { type: 'COMMITTEE', label: 'Committee service', model: FacultyCommittee, dateField: 'startDate', facultyFields: ['facultyId'], extra: { status: { $in: COUNTED } }, select: 'title status', title: (r) => r.title, key: (r) => `CM:${r._id}`, verified: verifiedBy('status'), status: by('status') },
+  // Work recorded as part of a committee is already in the line above
+  { type: 'CONTRIBUTION', label: 'Institutional contributions', model: InstitutionalContribution, dateField: 'startDate', facultyFields: ['facultyId', 'participants.facultyId'], extra: { status: { $in: [...COUNTED, 'APPROVED'] }, committeeId: null }, select: 'title status participants.facultyId', title: (r) => r.title, key: (r) => `IC:${r._id}`, verified: verifiedBy('status'), status: by('status') },
   { type: 'COURSE', label: 'Courses and certifications completed', model: FacultyCourse, dateField: 'completionDate', facultyFields: ['facultyId'], extra: { status: { $in: COUNTED } }, select: 'title status', title: (r) => r.title, key: (r) => `CO:${r._id}`, verified: verifiedBy('status'), status: by('status') },
   { type: 'ACHIEVEMENT', label: 'Awards and recognition', model: FacultyAchievement, dateField: 'date', facultyFields: ['facultyId'], extra: { status: { $in: COUNTED } }, select: 'title status', title: (r) => r.title, key: (r) => `AW:${r._id}`, verified: verifiedBy('status'), status: by('status') },
   { type: 'PHD_REGISTERED', label: 'PhD scholars registered', model: PhdScholar, dateField: 'registrationDate', facultyFields: ['supervisorFacultyId', 'coSupervisorFacultyId'], select: 'scholarName title stage', title: (r) => `${r.scholarName}: ${r.title}`, key: (r) => `PH:${r._id}`, verified: () => true, status: by('stage') },

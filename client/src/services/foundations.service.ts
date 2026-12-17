@@ -23,6 +23,7 @@ export const DELEGABLE_RECORD_TYPES = [
   "PROTOTYPE",
   "ORGANISED_EVENT",
   "STUDENT_FEEDBACK",
+  "CONTRIBUTION",
 ] as const;
 export type DelegableRecordType = (typeof DELEGABLE_RECORD_TYPES)[number];
 
@@ -37,6 +38,7 @@ export const RECORD_TYPE_LABELS: Record<string, string> = {
   PROTOTYPE: "Prototypes and products",
   ORGANISED_EVENT: "Organised events",
   STUDENT_FEEDBACK: "Student feedback scores",
+  CONTRIBUTION: "Institutional contributions",
 };
 
 export interface DeptRef {

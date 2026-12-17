@@ -26,6 +26,7 @@ import { FEEDBACK_COMPONENTS } from '../models/StudentFeedback.js';
 import { CITATION_SOURCES } from '../models/CitationProfile.js';
 import { FUNDING_STATUSES } from './funding-lifecycle.js';
 import { PARTNER_TYPES, PartnerInstitution } from '../models/PartnerInstitution.js';
+import { CONTRIBUTION_CATEGORY_KEYS, CONTRIBUTION_ROLES } from '../models/InstitutionalContribution.js';
 import { ActivityForm } from '../models/ActivityForm.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
@@ -68,6 +69,8 @@ export const FILTER_OPTIONS: Record<string, string[]> = {
   courseKinds: [...COURSE_KINDS],
   phdStatus: ['ACTIVE', 'AWARDED'],
   prototypeStages: [...PROTOTYPE_STAGES],
+  contributionCategories: [...CONTRIBUTION_CATEGORY_KEYS],
+  contributionRoles: [...CONTRIBUTION_ROLES],
   feedbackComponents: [...FEEDBACK_COMPONENTS],
   fundingClasses: [...FUNDING_CLASSES],
   partnerTypes: [...PARTNER_TYPES],
@@ -117,6 +120,7 @@ export const METRIC_FILTERS: Record<Metric, string[]> = {
   PROTOTYPES: ['prototypeStages'],
   STUDENT_FEEDBACK: ['feedbackComponents'],
   CUSTOM_ACTIVITIES: ['activityForms'],
+  CONTRIBUTIONS: ['contributionCategories', 'contributionRoles'],
 };
 
 /** Roles that can be given a share of the credit, per metric */
@@ -125,6 +129,7 @@ export const METRIC_ROLES: Partial<Record<Metric, string[]>> = {
   PROJECTS: ['PI', 'CO_PI'],
   ACTIVITIES: [...PARTICIPATION_ROLES],
   COMMITTEES: [...COMMITTEE_ROLES],
+  CONTRIBUTIONS: [...CONTRIBUTION_ROLES],
   PHD_SUPERVISION: ['SUPERVISOR', 'CO_SUPERVISOR'],
 };
 

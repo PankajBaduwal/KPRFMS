@@ -48,6 +48,8 @@ export const ROUTES = {
   REPORT_SNAPSHOTS: '/portal/report-snapshots',
   PERFORMANCE_TRACKER: '/portal/performance-tracker',
   GOVERNANCE: '/portal/governance',
+  SERVICE: '/portal/service',
+  CONTRIBUTIONS: '/portal/contributions',
   IMPORT_RECORDS: '/portal/import-records',
   OTHER_ACTIVITIES: '/portal/other-activities',
   AI_ASSISTANT: '/portal/ai-assistant',

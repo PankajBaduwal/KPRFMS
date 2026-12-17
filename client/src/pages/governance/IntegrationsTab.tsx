@@ -406,6 +406,7 @@ const SCOPE_LABELS: Record<ApiKeyScope, string> = {
   WORKLOAD: "Teaching workload",
   FEEDBACK: "Student feedback scores",
   RECORDS: "Research and event records",
+  PAYROLL: "Payroll references",
 };
 
 /** Keys an ERP or HRMS uses to send data in; each key is shown once and acts with its creator's rights */
