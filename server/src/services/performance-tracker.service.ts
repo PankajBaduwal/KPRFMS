@@ -24,6 +24,7 @@ import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { Prototype } from '../models/Prototype.js';
 import { ActivityEntry } from '../models/ActivityForm.js';
+import { InstitutionalContribution } from '../models/InstitutionalContribution.js';
 import type { IRule } from '../models/AppraisalPolicy.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
@@ -82,6 +83,7 @@ export const PENDING_SOURCES: Array<{ type: string; model: any; status: string; 
   { type: 'Achievements', model: FacultyAchievement, status: 'status', faculty: 'facultyId' },
   { type: 'Prototypes', model: Prototype, status: 'verificationStatus', faculty: 'facultyId' },
   { type: 'Other activities', model: ActivityEntry, status: 'status', faculty: 'facultyId' },
+  { type: 'Institutional contributions', model: InstitutionalContribution, status: 'status', faculty: 'facultyId' },
 ];
 
 const brief = (f: Figure) => ({ verified: f.verified, provisional: f.provisional, pending: f.pending, records: f.records });

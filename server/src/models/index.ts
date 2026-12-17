@@ -190,6 +190,9 @@ export { RankingConfig, type IRankingConfig } from './RankingConfig.js';
 export { UploadedFile, type IUploadedFile } from './UploadedFile.js';
 export { FacultyCourse, type IFacultyCourse } from './FacultyCourse.js';
 export { FacultyAchievement, type IFacultyAchievement } from './FacultyAchievement.js';
+export { ServiceRecord, ServicePolicy, SERVICE_KINDS, EMPLOYMENT_STATUSES, type IServiceRecord } from './ServiceRecord.js';
+export { InstitutionalContribution, InstitutionalUnit, CONTRIBUTION_CATEGORIES, type IInstitutionalContribution, type IInstitutionalUnit } from './InstitutionalContribution.js';
+export { ErpConnection, ErpSyncRun, ErpConflict, ErpLink, PayrollReference } from './ErpConnection.js';
 export { ActivityForm, ActivityEntry, type IActivityForm, type IActivityEntry } from './ActivityForm.js';
 export {
   Delegation,

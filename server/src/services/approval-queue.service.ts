@@ -632,6 +632,9 @@ export class ApprovalQueueService {
     // Dossier records: courses, achievements, qualifications and experience
     if (!allowedRecordTypes && (!recordType || isDossierQueueType(recordType))) {
       allRecords.push(...(await dossierQueueRecords(departmentId, recordType, deptInfo)));
+    } else if (want('CONTRIBUTION') && allowedRecordTypes?.includes('CONTRIBUTION' as never)) {
+      // A delegate sees contributions only when the delegation names them
+      allRecords.push(...(await dossierQueueRecords(departmentId, 'CONTRIBUTION', deptInfo)));
     }
 
     if (want('APPRAISAL')) {

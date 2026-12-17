@@ -223,6 +223,8 @@ const ApprovalQueuePage = React.lazy(() =>
   })),
 );
 const RecordsSetupPage = React.lazy(() => import("../pages/RecordsSetupPage"));
+const ServiceRecordsPage = React.lazy(() => import("../pages/ServiceRecordsPage"));
+const ContributionsPage = React.lazy(() => import("../pages/ContributionsPage"));
 const GovernancePage = React.lazy(() => import("../pages/GovernancePage"));
 const ImportRecordsPage = React.lazy(() => import("../pages/ImportRecordsPage"));
 const OtherActivitiesPage = React.lazy(() => import("../pages/OtherActivitiesPage"));
@@ -582,6 +584,14 @@ export const router = createBrowserRouter([
       {
         path: "performance-tracker",
         element: lazyRoute(PerformanceTrackerPage),
+      },
+      {
+        path: "service",
+        element: lazyRoute(ServiceRecordsPage),
+      },
+      {
+        path: "contributions",
+        element: lazyRoute(ContributionsPage),
       },
       {
         path: "governance",

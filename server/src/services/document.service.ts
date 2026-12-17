@@ -21,11 +21,14 @@ import {
 } from '../types/document.js';
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
+import { delegationService } from './delegation.service.js';
 import { AuthenticatedUser } from '../types/index.js';
 import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { ActivityEntry } from '../models/ActivityForm.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
+import { ServiceRecord } from '../models/ServiceRecord.js';
+import { InstitutionalContribution, InstitutionalUnit } from '../models/InstitutionalContribution.js';
 
 /** Records that list vault documents as their evidence */
 const EVIDENCE_HOLDERS = [
@@ -33,7 +36,13 @@ const EVIDENCE_HOLDERS = [
   { kind: 'Achievement', model: FacultyAchievement, title: 'title' },
   { kind: 'Committee', model: FacultyCommittee, title: 'title' },
   { kind: 'Activity', model: ActivityEntry, title: 'title' },
+  { kind: 'Service record', model: ServiceRecord, title: 'orderNumber' },
+  { kind: 'Contribution', model: InstitutionalContribution, title: 'title' },
+  { kind: 'Laboratory or centre', model: InstitutionalUnit, title: 'name' },
 ] as const;
+
+/** A decided record keeps the exact file it was decided on */
+const SETTLED = ['VERIFIED', 'APPROVED', 'SUPERSEDED', 'CANCELLED', 'ARCHIVED'];
 
 export interface RequestAuditMeta {
   ipAddress?: string;
@@ -114,6 +123,7 @@ export class DocumentService {
    * not because of a label the uploader chose.
    */
   public async isReviewEvidence(user: AuthenticatedUser, doc: IDocument): Promise<boolean> {
+    if (await this.isServiceEvidence(user, doc)) return true;
     if (user.role !== ROLES.HOD && user.role !== ROLES.DEAN) return false;
     const where = { documentIds: doc._id, userId: { $ne: new Types.ObjectId(user.id) } };
     const [course, achievement, committee, activity] = await Promise.all([
@@ -125,6 +135,27 @@ export class DocumentService {
     const rec = course ?? achievement ?? committee ?? activity;
     if (!rec) return false;
     return user.role === ROLES.DEAN || (Boolean(user.departmentId) && String(rec.departmentId) === user.departmentId);
+  }
+
+  /**
+   * Files on official service records and contributions: the person the record is about, the
+   * people named on a shared contribution, the named reporting officer, and reviewers.
+   */
+  private async isServiceEvidence(user: AuthenticatedUser, doc: IDocument): Promise<boolean> {
+    const me = new Types.ObjectId(user.id);
+    const lead = user.role === ROLES.DEAN ? [{}] : user.role === ROLES.HOD && user.departmentId ? [{ departmentId: new Types.ObjectId(user.departmentId) }] : [];
+    const live = { documentIds: doc._id, status: { $ne: 'DRAFT' } };
+    const q = (o: Record<string, unknown>) => o as never;
+    const [service, contribution, unit] = await Promise.all([
+      ServiceRecord.exists(q({ ...live, $or: [{ userId: me }, { kind: 'JOINING', reportingOfficerId: me }, ...lead] })),
+      InstitutionalContribution.findOne(q({ ...live })).select('participants departmentId').lean(),
+      InstitutionalUnit.exists(q({ documentIds: doc._id, $or: [{ 'members.userId': me }, { createdBy: me }, ...lead] })),
+    ]);
+    if (service || unit) return true;
+    if (!contribution) return false;
+    if (contribution.participants.some((p) => String(p.userId) === user.id)) return true;
+    if (user.role === ROLES.DEAN || (user.role === ROLES.HOD && String(contribution.departmentId) === user.departmentId)) return true;
+    return user.role === ROLES.FACULTY && delegationService.assertDelegateMayVerify(user.id, 'CONTRIBUTION', String(contribution._id)).then(() => true, () => false);
   }
 
   /**
@@ -366,7 +397,7 @@ export class DocumentService {
       const recs = await (h.model as any).find({ documentIds: old._id }).select(`status ${h.title}`).lean();
       for (const r of recs) {
         const label = `${h.kind}: ${r[h.title] ?? 'untitled'}`;
-        if (r.status === 'VERIFIED') {
+        if (SETTLED.includes(r.status)) {
           kept.push(label);
           continue;
         }
@@ -602,6 +633,12 @@ export class DocumentService {
     if (!isOwner && !isLeadership) {
       throw AppError.forbidden('Only the document owner or an administrator can archive this document.');
     }
+
+    const used = await Promise.all([
+      ServiceRecord.exists({ documentIds: doc._id, status: { $nin: ['DRAFT', 'REJECTED'] } } as never),
+      InstitutionalContribution.exists({ documentIds: doc._id, status: { $nin: ['DRAFT', 'REJECTED'] } } as never),
+    ]);
+    if (used.some(Boolean)) throw AppError.conflict('This file is the evidence of a submitted or approved record, so it stays available. Replace it on the record instead.');
 
     doc.isArchived = true;
     await doc.save();

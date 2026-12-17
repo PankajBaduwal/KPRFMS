@@ -7,9 +7,10 @@ import { IntegrationsTab } from "./governance/IntegrationsTab";
 import { RemindersTab } from "./governance/RemindersTab";
 import { DataGovernanceTab } from "./governance/DataGovernanceTab";
 import { CustomBuilderTab } from "./governance/CustomBuilderTab";
+import { ErpTab } from "./governance/ErpTab";
 import { PermissionsTab } from "./governance/PermissionsTab";
 
-type TabId = "integrations" | "reminders" | "data" | "builder" | "permissions";
+type TabId = "integrations" | "erp" | "reminders" | "data" | "builder" | "permissions";
 
 const TABS: Array<{
   id: TabId;
@@ -22,6 +23,12 @@ const TABS: Array<{
     id: "integrations",
     label: "Integrations",
     icon: "bi-plug",
+    roles: ["ADMIN", "PRINCIPAL"],
+  },
+  {
+    id: "erp",
+    label: "ERP & HRMS",
+    icon: "bi-hdd-network",
     roles: ["ADMIN", "PRINCIPAL"],
   },
   {
@@ -94,6 +101,7 @@ const GovernancePage: React.FC = () => {
           />
           <div className="mt-3">
             {active === "integrations" && <IntegrationsTab />}
+            {active === "erp" && <ErpTab />}
             {active === "reminders" && <RemindersTab />}
             {active === "data" && <DataGovernanceTab />}
             {active === "builder" && <CustomBuilderTab />}

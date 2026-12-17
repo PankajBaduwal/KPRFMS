@@ -267,6 +267,118 @@ export const AppLayout: React.FC = () => {
           ],
         },
         {
+          id: "service",
+          label: "Service & Contributions",
+          icon: "bi-person-vcard",
+          roles: ["ADMIN", "PRINCIPAL", "DEAN", "HOD", "FACULTY"],
+          subItems: [
+            {
+              to: `${ROUTES.SERVICE}?tab=mine`,
+              label: "My Appointment & Service",
+              icon: "bi-person-vcard",
+              roles: ["HOD", "DEAN", "FACULTY"],
+              personal: true,
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=mine`,
+              label: "My Institutional Contributions",
+              icon: "bi-person-check",
+              roles: ["HOD", "DEAN", "FACULTY"],
+              personal: true,
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=overview`,
+              label: "Faculty Service Overview",
+              icon: "bi-people",
+              roles: ["DEAN"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=overview`,
+              label: "Institutional Faculty Strength",
+              icon: "bi-people",
+              roles: ["PRINCIPAL"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=records`,
+              label: "Department Faculty Service Records",
+              icon: "bi-folder2-open",
+              roles: ["HOD"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=records&group=promotions`,
+              label: "Appointment & Promotion Overview",
+              icon: "bi-graph-up-arrow",
+              roles: ["PRINCIPAL"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=records&group=appointments`,
+              label: "Appointment Management",
+              icon: "bi-file-earmark-person",
+              roles: ["ADMIN"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=records&group=all`,
+              label: "Service Records",
+              icon: "bi-folder2-open",
+              roles: ["ADMIN"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=classifications`,
+              label: "Faculty Classification",
+              icon: "bi-tags",
+              roles: ["ADMIN"],
+            },
+            {
+              to: `${ROUTES.SERVICE}?tab=queue`,
+              label: "Service Orders to Decide",
+              icon: "bi-hourglass-split",
+              roles: ["ADMIN", "PRINCIPAL", "DEAN", "HOD"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=overview`,
+              label: "Contribution Dashboard",
+              icon: "bi-bar-chart-line",
+              roles: ["PRINCIPAL"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=queue`,
+              label: "Contribution Verification",
+              icon: "bi-clipboard-check",
+              roles: ["HOD"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=queue`,
+              label: "Institutional Contribution Review",
+              icon: "bi-clipboard-check",
+              roles: ["DEAN"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=records`,
+              label: "Department Institutional Activities",
+              icon: "bi-building-check",
+              roles: ["HOD"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=records`,
+              label: "Institutional Contributions",
+              icon: "bi-building-check",
+              roles: ["ADMIN"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=records&category=ACCREDITATION`,
+              label: "Accreditation Contributions",
+              icon: "bi-shield-check",
+              roles: ["DEAN"],
+            },
+            {
+              to: `${ROUTES.CONTRIBUTIONS}?tab=units`,
+              label: "Centre & Lab Overview",
+              icon: "bi-building-gear",
+              roles: ["ADMIN", "PRINCIPAL", "DEAN", "HOD", "FACULTY"],
+            },
+          ],
+        },
+        {
           id: "teaching",
           label: "Teaching",
           icon: "bi-book",
@@ -791,6 +903,12 @@ export const AppLayout: React.FC = () => {
               roles: ["ADMIN", "PRINCIPAL"],
             },
             {
+              to: `${ROUTES.GOVERNANCE}?tab=erp`,
+              label: "ERP & HRMS",
+              icon: "bi-hdd-network",
+              roles: ["ADMIN", "PRINCIPAL"],
+            },
+            {
               to: `${ROUTES.GOVERNANCE}?tab=reminders`,
               label: "Reminders",
               icon: "bi-bell",
@@ -971,6 +1089,10 @@ export const AppLayout: React.FC = () => {
       return { section: "Performance", page: "Appraisals" };
     if (p.includes("/approvals"))
       return { section: "Governance", page: "Approvals" };
+    if (p === ROUTES.SERVICE)
+      return { section: "Faculty", page: "Appointment & Service" };
+    if (p === ROUTES.CONTRIBUTIONS)
+      return { section: "Faculty", page: "Institutional Contributions" };
     if (p === ROUTES.RECORDS_SETUP)
       return { section: "Governance", page: "Records Setup" };
     if (p === ROUTES.RESEARCH_OUTPUTS)

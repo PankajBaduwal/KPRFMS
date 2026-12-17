@@ -43,6 +43,7 @@ import { computeAcademicYearForDate } from '../utils/academicYear.js';
 import { Notification } from '../models/Notification.js';
 import { clearInstitutionProfileCache, getInstitutionProfile } from '../utils/institution.js';
 import { PRODUCT_NAME } from '../config/brand.js';
+import { assertNotServiceManaged } from './service-guard.js';
 import { assignmentService } from './assignment.service.js';
 import { leaderboardService } from './leaderboard.service.js';
 import { AppraisalCycle } from '../models/AppraisalCycle.js';
@@ -279,6 +280,11 @@ export class AdminService {
     const roleChanged = Boolean(input.role && input.role !== user.role);
     const departmentChanged =
       input.departmentId !== undefined && String(input.departmentId || '') !== String(user.departmentId || '');
+
+    await assertNotServiceManaged({ userId: user._id }, [
+      ...(departmentChanged ? ['department'] : []),
+      ...(input.designation !== undefined && (input.designation || '') !== (user.designation || '') ? ['designation'] : []),
+    ]);
 
     // Role and department changes follow the institution's assignment rules (and audit themselves)
     if (roleChanged || departmentChanged) {

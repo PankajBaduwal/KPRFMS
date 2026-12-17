@@ -28,7 +28,7 @@ import { PRODUCT_NAME } from '../config/brand.js';
 
 const MAX_ROWS = 1000;
 const IMPORTABLE_ROLES: Role[] = [ROLES.FACULTY, ROLES.HOD, ROLES.DEAN, ROLES.PRINCIPAL, ROLES.ADMIN];
-const EMPLOYMENT_TYPES = ['REGULAR', 'CONTRACT', 'ADJUNCT'] as const;
+const EMPLOYMENT_TYPES = ['REGULAR', 'CONTRACT', 'ADJUNCT', 'VISITING', 'PART_TIME'] as const;
 const STATUSES = [USER_STATUS.ACTIVE, USER_STATUS.INACTIVE] as const;
 const DEPT_CODE = /^[A-Z0-9&-]{2,10}$/;
 
@@ -254,7 +254,8 @@ export const facultyImportService = {
     const userByEmail = new Map(existing.map((u) => [u.email, u]));
     const userById = new Map(existing.map((u) => [u.employeeId, u]));
     const deptCodeOf = (id: unknown) => departments.find((d) => String(d._id) === String(id ?? ''))?.code ?? '';
-    const existingFaculty = await Faculty.find({ userId: { $in: existing.map((u) => u._id) } }).select('userId employment.employmentType').lean();
+    const existingFaculty = await Faculty.find({ userId: { $in: existing.map((u) => u._id) } }).select('userId employment.employmentType employment.serviceManaged').lean();
+    const managed = new Set(existingFaculty.filter((f) => f.employment?.serviceManaged).map((f) => String(f.userId)));
     const employmentOf = new Map(existingFaculty.map((f) => [String(f.userId), (f as { employment?: { employmentType?: string } }).employment?.employmentType ?? '']));
 
     const seenEmails = new Map<string, number>();
@@ -351,6 +352,8 @@ export const facultyImportService = {
             add('department', currentCode, row.departmentCode);
             if (!options.allowDepartmentChanges) e.push(`Department would change from ${currentCode || 'none'} to ${row.departmentCode}; allow department changes to apply it`);
           }
+          const official = ['designation', 'employmentType', 'department'].filter((f) => row.changes[f]);
+          if (official.length && managed.has(String(match._id))) e.push(`Has approved service records; change the ${official.join(' and ').replace('employmentType', 'employment type')} with an order under Appointment & Service`);
           if (!Object.keys(row.changes).length) {
             row.action = 'SKIP';
             row.warnings.push('Already up to date');

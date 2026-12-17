@@ -56,6 +56,7 @@ import { accreditationRoutes, reportSnapshotRoutes, performanceRoutes } from './
 import { integrationRoutes, reminderRoutes, governanceRoutes, customFieldRoutes, customReportRoutes, customActivityRoutes } from './governance.routes.js';
 import recordsImportRoutes from './records-import.routes.js';
 import erpApiRoutes from './erp-api.routes.js';
+import { serviceRecordRoutes, contributionRoutes, unitRoutes, serviceReportRoutes, erpConnectionRoutes } from './service.routes.js';
 
 const router = Router();
 
@@ -116,6 +117,11 @@ router.use('/reminders', reminderRoutes);
 router.use('/governance', governanceRoutes);
 router.use('/records-import', recordsImportRoutes);
 router.use('/erp', erpApiRoutes);
+router.use('/service-records', serviceRecordRoutes);
+router.use('/contributions', contributionRoutes);
+router.use('/units', unitRoutes);
+router.use('/service-reports', serviceReportRoutes);
+router.use('/erp-connections', erpConnectionRoutes);
 router.use('/custom-fields', customFieldRoutes);
 router.use('/custom-reports', customReportRoutes);
 router.use('/custom-activities', customActivityRoutes);

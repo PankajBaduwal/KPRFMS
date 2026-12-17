@@ -6,6 +6,7 @@ import { SystemMasterItem, MASTER_CATEGORIES, DEFAULT_FACULTY_CATEGORIES } from 
 import { ROLES } from '../permissions/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAudit } from '../audit/auditLogger.js';
+import { assertNotServiceManaged } from './service-guard.js';
 import { hodDepartmentId, type Actor } from './delegation.service.js';
 
 const READ_ALL = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.DEAN] as string[];
@@ -75,6 +76,7 @@ export const facultyAffiliationService = {
     }
     const before = { facultyCategory: faculty.facultyCategory ?? null, programmeAffiliations: faculty.programmeAffiliations?.map((a) => ({ programId: a.programId.toString(), isPrimary: a.isPrimary })) };
 
+    if (input.facultyCategory !== undefined && (input.facultyCategory || '').toUpperCase() !== (faculty.facultyCategory ?? '')) await assertNotServiceManaged({ _id: faculty._id }, ['classification']);
     if (input.facultyCategory !== undefined) {
       if (input.facultyCategory) {
         const code = input.facultyCategory.toUpperCase();

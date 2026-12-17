@@ -5,6 +5,8 @@ import { FacultyCourse } from '../models/FacultyCourse.js';
 import { FacultyAchievement } from '../models/FacultyAchievement.js';
 import { FacultyCommittee } from '../models/FacultyCommittee.js';
 import { ActivityEntry } from '../models/ActivityForm.js';
+import { InstitutionalContribution } from '../models/InstitutionalContribution.js';
+import { contributionService } from './contribution.service.js';
 import { customActivityService } from './custom-activity.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ROLES } from '../permissions/roles.js';
@@ -20,7 +22,7 @@ import type { UnifiedApprovalRecord, UnifiedStatus } from './approval-queue.serv
  * (department HOD, Dean, Principal; never the owner, never an Admin by role) live in one place.
  */
 
-export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'FACULTY_COMMITTEE', 'QUALIFICATION', 'EXPERIENCE', 'CUSTOM_ACTIVITY'] as const;
+export const DOSSIER_QUEUE_TYPES = ['FACULTY_COURSE', 'FACULTY_ACHIEVEMENT', 'FACULTY_COMMITTEE', 'QUALIFICATION', 'EXPERIENCE', 'CUSTOM_ACTIVITY', 'CONTRIBUTION'] as const;
 const RECORD_KIND: Record<string, 'course' | 'achievement' | 'committee'> = { FACULTY_COURSE: 'course', FACULTY_ACHIEVEMENT: 'achievement', FACULTY_COMMITTEE: 'committee' };
 export const isDossierQueueType = (t: string) => (DOSSIER_QUEUE_TYPES as readonly string[]).includes(t);
 
@@ -103,6 +105,30 @@ export async function dossierQueueRecords(departmentId: Types.ObjectId, recordTy
     }
   }
 
+  if (want('CONTRIBUTION')) {
+    for (const r of await InstitutionalContribution.find({ departmentId, status: { $nin: ['DRAFT', 'ARCHIVED'] } } as never).lean()) {
+      const f = byId.get(String(r.facultyId));
+      if (!f) continue;
+      out.push({
+        id: String(r._id),
+        recordType: 'CONTRIBUTION',
+        recordTypeLabel: 'Institutional contribution',
+        title: r.title,
+        academicYear: r.academicYear || '',
+        submittedDate: [...(r.history ?? [])].reverse().find((h) => h.action === 'SUBMITTED' || h.action === 'RESUBMITTED')?.at ?? r.updatedAt,
+        status: unified(r.status),
+        rawStatus: r.status,
+        faculty: facultyInfo(f),
+        department: dept,
+        summary: [human(r.category), human(r.role), r.participants.length ? `with ${r.participants.length} colleague${r.participants.length > 1 ? 's' : ''}` : '', r.unitName].filter(Boolean).join(' • '),
+        actionNote: r.reviewComment,
+        hasDocuments: r.documentIds.length > 0,
+        documentCount: r.documentIds.length,
+        updatedAt: r.updatedAt,
+      });
+    }
+  }
+
   for (const [type, field] of [
     ['QUALIFICATION', 'qualifications'],
     ['EXPERIENCE', 'experience'],
@@ -155,6 +181,38 @@ async function embedded(type: string, id: string) {
 /** Detail in the queue's shape. Access follows each record's own rules. */
 export async function dossierRecordDetail(recordType: string, recordId: string, rawUser: { id?: unknown; _id?: unknown; role: string }) {
   const user = await actor(rawUser);
+  if (recordType === 'CONTRIBUTION') {
+    const r = await contributionService.get(recordId, user);
+    const f = await Faculty.findById(r.facultyId).select('name employeeId designation email profilePhoto').lean();
+    const details: Record<string, unknown> = { kind: r.categoryLabel, role: human(r.role), from: r.startDate, to: r.endDate, activities: r.activitiesCount };
+    if (r.participants.length) details.sharedWith = r.participants.map((p) => `${p.name} (${human(p.role)})`).join(', ');
+    if (r.unit) details[r.unit.kind === 'LAB' ? 'laboratory' : 'centre'] = r.unit.name;
+    if (r.committee) details.committee = `${r.committee.title} (${human(r.committee.status)})`;
+    for (const fd of r.fields) if (r.details?.[fd.key] !== undefined) details[fd.label] = r.details[fd.key];
+    Object.assign(details, { description: r.description, outcomes: r.outcomes, approvalStep: r.steps.find((s) => s.current)?.label });
+    if (r.verifiedSnapshot) details.previouslyVerified = 'Yes — this is a change to a verified record';
+    return {
+      record: {
+        id: String(r._id),
+        recordType,
+        title: r.title,
+        academicYear: r.academicYear,
+        submittedDate: r.updatedAt,
+        rawStatus: r.status,
+        status: unified(r.status),
+        faculty: f ? facultyInfo(f) : { _id: '', name: r.facultyName, employeeId: '', designation: '' },
+        department: { _id: String(r.departmentId), name: '', code: '' },
+        customDetails: details,
+        documents: r.documents.map((d: any) => ({ name: d.originalFilename || d.title, url: '', documentId: String(d._id), type: d.mimeType, uploadedAt: d.createdAt })),
+        canReview: r.canDecide,
+        updatedAt: r.updatedAt,
+      },
+      history: {
+        timeline: [],
+        embeddedReviews: r.history.map((h) => ({ action: h.action, actorName: h.byName, actorRole: h.role, comments: h.comment, previousStatus: h.from, newStatus: h.to, createdAt: h.at, stage: 'CONTRIBUTION' })),
+      },
+    };
+  }
   if (recordType === 'CUSTOM_ACTIVITY') {
     const r: any = await customActivityService.getEntry(recordId, user);
     const f = await Faculty.findById(r.facultyId).select('name employeeId designation email profilePhoto').lean();
@@ -269,6 +327,20 @@ export async function dossierApprovalAction(p: {
   user: { id?: unknown; _id?: unknown; role: string; name?: string };
 }) {
   const user = await actor(p.user);
+  // Contributions follow the institution's own approval steps, which may include a delegate
+  if (p.recordType === 'CONTRIBUTION') {
+    const before = await contributionService.get(p.recordId, user);
+    const after = await contributionService.decide(p.recordId, { action: p.action === 'RETURN_FOR_CORRECTION' ? 'RETURN' : p.action, comment: p.reason || p.comments }, user);
+    return {
+      success: true,
+      message: after.status === 'APPROVED' ? `Approved. Next step: ${after.steps.find((s) => s.current)?.label}.` : `Record successfully ${after.status === 'VERIFIED' ? 'verified' : after.status === 'REJECTED' ? 'rejected' : 'returned for correction'}.`,
+      recordId: p.recordId,
+      recordType: p.recordType,
+      action: p.action,
+      previousStatus: before.status as string,
+      newStatus: after.status as string,
+    };
+  }
   // Academic verification belongs to academic leadership, not to the Institution Admin role
   if (![ROLES.HOD, ROLES.DEAN, ROLES.PRINCIPAL].includes(user.role as any)) throw AppError.forbidden('Only the HOD, Dean or Principal can verify academic records.');
   const comment = p.reason || p.comments;

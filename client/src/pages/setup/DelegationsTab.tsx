@@ -548,7 +548,7 @@ const GrantModal: React.FC<{
               onChange={() => setAllTypes(true)}
             />
             <label className="form-check-label" htmlFor="dg-all">
-              All research and activity records
+              All research and activity records (institutional contributions are chosen below)
             </label>
           </div>
           <div className="form-check">

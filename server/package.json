@@ -27,6 +27,7 @@
     "tenant:normalize-hod": "tsx src/scripts/tenant-normalize-hod.ts",
     "tenant:migrate-funding": "tsx src/scripts/tenant-migrate-funding.ts",
     "tenant:migrate-dossier": "tsx src/scripts/tenant-migrate-dossier.ts",
+    "tenant:migrate-service": "tsx src/scripts/tenant-migrate-service.ts",
     "tenant:backfill-research": "tsx src/scripts/tenant-backfill-research.ts",
     "tenant:backfill-activity-roles": "tsx src/scripts/tenant-backfill-activity-roles.ts",
     "seed:demo": "tsx src/scripts/seed-demo-accounts.ts"

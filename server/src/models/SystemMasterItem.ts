@@ -18,6 +18,7 @@ export const DEFAULT_FACULTY_CATEGORIES: Array<{ code: string; name: string; des
   { code: 'CONTRACT', name: 'Contract', description: 'Full-time faculty on a fixed-term contract' },
   { code: 'VISITING', name: 'Visiting', description: 'Visiting faculty' },
   { code: 'ADJUNCT', name: 'Adjunct', description: 'Adjunct faculty' },
+  { code: 'PART_TIME', name: 'Part-time', description: 'Part-time faculty' },
   { code: 'PROFESSOR_OF_PRACTICE', name: 'Professor of Practice', description: 'Industry expert appointed as Professor of Practice' },
   { code: 'EMERITUS', name: 'Emeritus', description: 'Emeritus professor' },
 ];

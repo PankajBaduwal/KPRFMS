@@ -274,7 +274,7 @@ export interface FacultyProfile {
   employment: {
     joiningDate: string;
     cadre: string;
-    employmentType: 'REGULAR' | 'CONTRACT' | 'ADJUNCT';
+    employmentType: 'REGULAR' | 'CONTRACT' | 'ADJUNCT' | 'VISITING' | 'PART_TIME' | 'OTHER';
     probationStatus: 'ON_PROBATION' | 'CONFIRMED';
     biometricId?: string;
   };

@@ -33,6 +33,8 @@ export interface SourceRecord {
   hours?: number;
   /** For single-figure metrics (citations, h-index, feedback percent) */
   value?: number;
+  /** "TYPE:id" of the record this work is part of; scored there when a rule counts that record */
+  partOf?: string;
 }
 
 export interface Profile {
@@ -75,6 +77,8 @@ const FILTER_ATTRS: Record<string, string> = {
   partnerCountries: 'partnerCountries',
   partnerIds: 'partnerIds',
   activityForms: 'activityForm',
+  contributionCategories: 'contributionCategory',
+  contributionRoles: 'contributionRole',
 };
 export const FILTER_KEYS = Object.keys(FILTER_ATTRS);
 
@@ -237,9 +241,19 @@ export interface Result {
  */
 export function evaluate(policy: PolicyLike, sourcesFor: (rule: IRule) => SourceRecord[], profile: Profile, adjustments: Adjustment[] = []): Result {
   const r = (n: number) => roundTo(n, policy.rounding?.decimals ?? 2, policy.rounding?.mode ?? 'ROUND');
+  const counts = (rule: IRule) => (matchesScope(rule.eligibility as Scope | undefined, profile) ? sourcesFor(rule).filter((s) => passesFilter(rule, s)) : []);
+  // A contribution scores once: not again when its committee record is scored, nor under a second rule
+  const taken = new Set(policy.rules.some((x) => x.metric === 'CONTRIBUTIONS') ? policy.rules.filter((x) => x.metric === 'COMMITTEES').flatMap((x) => counts(x).map((s) => `${s.type}:${s.id}`)) : []);
   const items: ResultItem[] = policy.rules.map((rule) => {
     const eligible = matchesScope(rule.eligibility as Scope | undefined, profile);
-    const all = eligible ? sourcesFor(rule).filter((s) => passesFilter(rule, s)) : [];
+    let all = counts(rule);
+    let already = 0;
+    if (rule.metric === 'CONTRIBUTIONS') {
+      const fresh = all.filter((s) => !taken.has(`${s.type}:${s.id}`) && !(s.partOf && taken.has(s.partOf)));
+      already = all.length - fresh.length;
+      all = fresh;
+      for (const s of all) taken.add(`${s.type}:${s.id}`);
+    }
     const ver = all.filter((s) => s.verified);
     // VALUE metrics: the provisional figure is the newest one, verified or not
     const prov = rule.measure === 'VALUE' ? (all.find((s) => !s.verified) ? all.filter((s) => !s.verified) : ver) : all;
@@ -258,7 +272,7 @@ export function evaluate(policy: PolicyLike, sourcesFor: (rule: IRule) => Source
       measure: rule.measure,
       formula: describeRule(rule),
       eligible,
-      note: eligible ? undefined : 'Does not apply to this faculty member (eligibility)',
+      note: !eligible ? 'Does not apply to this faculty member (eligibility)' : already ? `${already} ${already === 1 ? 'record is' : 'records are'} already scored under another rule` : undefined,
       verified: side(ver),
       provisional: side(prov),
       pending: all.filter((s) => !s.verified).length,

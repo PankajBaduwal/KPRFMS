@@ -30,7 +30,13 @@ export const DELEGABLE_RECORD_TYPES = [
   'PROTOTYPE',
   'ORGANISED_EVENT',
   'STUDENT_FEEDBACK',
+  'CONTRIBUTION',
 ] as const;
+/**
+ * A delegation that names no record types covers these. CONTRIBUTION was added later and must be
+ * named, so delegations already granted did not quietly become wider.
+ */
+export const DEFAULT_DELEGATED_TYPES = DELEGABLE_RECORD_TYPES.filter((t) => t !== 'CONTRIBUTION');
 
 export type DelegableRecordType = (typeof DELEGABLE_RECORD_TYPES)[number];
 

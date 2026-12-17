@@ -51,6 +51,8 @@ const testEnv: NodeJS.ProcessEnv = {
   // Licensed sources point at the Phase 7 suite's local stand-in, never the real services
   SCOPUS_API_BASE: `http://127.0.0.1:${Number(process.env.TEST_STUB_PORT || 5098)}/scopus`,
   WOS_API_BASE: `http://127.0.0.1:${Number(process.env.TEST_STUB_PORT || 5098)}/wos`,
+  // The ERP suite's stand-in runs on this machine
+  ERP_ALLOW_PRIVATE_HOSTS: `127.0.0.1:${Number(process.env.TEST_STUB_PORT || 5098)}`,
   // Every test institution may use one-click demo sign-in, whatever the local .env limits it to
   DEMO_INSTITUTIONS: '',
   // Tests never call the paid AI service; phase 61 checks the AI routes with AI switched off

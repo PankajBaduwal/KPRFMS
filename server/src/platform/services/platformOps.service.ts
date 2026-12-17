@@ -16,6 +16,7 @@ import { Department } from '../../models/Department.js';
 import { env } from '../../config/env.js';
 import { mailService } from '../../services/mail.service.js';
 import { dumpDatabase, listBackups, verifyBackup, BACKUP_ROOT, backupIntervalHours } from '../../services/backup.service.js';
+import { erpSyncService } from '../../services/erp-sync.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { hashPassword } from '../../utils/password.js';
 import { randomToken } from '../../utils/secureToken.js';
@@ -249,6 +250,17 @@ export const platformOpsService = {
           ? { key: 'email', label: 'Email delivery', state: 'healthy', detail: 'An SMTP server is configured (delivery itself is not tested here).' }
           : { key: 'email', label: 'Email delivery', state: 'warning', detail: `No email service configured (RESEND_API_KEY or SMTP_HOST): emails are written to the outbox folder (${env.MAIL_OUTBOX_DIR}) instead of being sent.` }
     );
+    // ERP, HRMS and payroll connections: counts and state only, never names, addresses or data
+    const erp = await Promise.all(institutions.filter((_, i) => probes[i].r.ok).map(async (i) => ({ code: i.code, h: await runInTenant(ctx(i), () => erpSyncService.health()).catch(() => null) })));
+    const using = erp.filter((e) => e.h?.active);
+    const failing = using.filter((e) => e.h!.failing);
+    const unread = erp.filter((e) => !e.h);
+    checks.push({
+      key: 'erp',
+      label: 'ERP and HRMS connections',
+      state: failing.length || unread.length ? 'warning' : 'healthy',
+      detail: [using.length ? `${using.reduce((t, e) => t + e.h!.active, 0)} active in ${using.length} institution(s)` : 'None in use', failing.length ? `last sync failed: ${failing.map((e) => e.code).join(', ')}` : '', unread.length ? `could not be read: ${unread.map((e) => e.code).join(', ')}` : ''].filter(Boolean).join('; '),
+    });
     const storageRoot = path.resolve(process.env.FILE_STORAGE_ROOT || process.cwd(), 'storage');
     try {
       fs.mkdirSync(storageRoot, { recursive: true });

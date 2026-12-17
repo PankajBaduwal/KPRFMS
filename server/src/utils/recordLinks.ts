@@ -12,6 +12,8 @@ export const RECORD_LINKS: Record<string, string> = {
   APPRAISAL: '/portal/appraisals',
   FACULTY_COURSE: '/portal/courses',
   FACULTY_ACHIEVEMENT: '/portal/achievements',
+  SERVICE_RECORD: '/portal/service?tab=mine',
+  CONTRIBUTION: '/portal/contributions?tab=mine',
   QUALIFICATION: '/portal/profile?tab=academic',
   EXPERIENCE: '/portal/profile?tab=academic',
 };
